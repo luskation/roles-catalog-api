@@ -8,6 +8,7 @@
     "node": ">=24.0.0 <25.0.0"
   },
   "scripts": {
+    "prepare": "husky",
     "prebuild": "rimraf dist",
     "build": "nest build",
     "start": "nest start",
@@ -31,6 +32,8 @@
     "rxjs": "7.8.2"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
     "@eslint/js": "10.0.1",
     "@nestjs/cli": "11.0.24",
     "@nestjs/testing": "11.2.11",
@@ -40,7 +43,9 @@
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "globals": "17.14.0",
+    "husky": "9.1.7",
     "jest": "30.5.2",
+    "lint-staged": "17.6.1",
     "prettier": "3.10.1",
     "rimraf": "6.1.4",
     "ts-jest": "29.4.15",
@@ -65,5 +70,12 @@
       "!**/*.module.ts"
     ],
     "coverageDirectory": "../coverage"
+  },
+  "lint-staged": {
+    "*.{ts,mjs}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": "prettier --write"
   }
 }
