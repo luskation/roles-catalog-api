@@ -1,7 +1,7 @@
 name: Feature / Task
 description: A small, verifiable unit of work with acceptance criteria.
-title: "[Feature]: "
-labels: ["type: feature"]
+title: '[Feature]: '
+labels: ['type: feature']
 body:
   - type: markdown
     attributes:

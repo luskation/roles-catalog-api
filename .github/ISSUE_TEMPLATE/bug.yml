@@ -1,7 +1,7 @@
 name: Bug report
 description: Something does not behave as specified.
-title: "[Bug]: "
-labels: ["type: bug"]
+title: '[Bug]: '
+labels: ['type: bug']
 body:
   - type: textarea
     id: description
@@ -58,7 +58,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: "OS, Node.js version, MongoDB version (local or Atlas)"
+      placeholder: 'OS, Node.js version, MongoDB version (local or Atlas)'
     validations:
       required: true
 
