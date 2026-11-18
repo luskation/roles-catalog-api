@@ -59,7 +59,7 @@
   "jest": {
     "rootDir": "src",
     "testEnvironment": "node",
-    "testRegex": ".*\\.spec\\.ts$",
+    "testRegex": ".*\\.(int-)?spec\\.ts$",
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
