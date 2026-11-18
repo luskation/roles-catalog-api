@@ -1,0 +1,72 @@
+name: Bug report
+description: Something does not behave as specified.
+title: "[Bug]: "
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the API with ...
+        2. Send `POST /v1/locations` with ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Include the expected status code and response body when relevant.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the actual status code, response body and the `X-Request-Id`.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: business-rule
+    attributes:
+      label: Affected business rule
+      options:
+        - RN-01 — Create location
+        - RN-02 — Public read
+        - RN-03 — Duplicate detection
+        - RN-04 — Update location
+        - RN-05 — Daily edit limit
+        - RN-06 — Delete location
+        - RN-07 — Weather forecast
+        - None / infrastructure
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Node.js version, MongoDB version (local or Atlas)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines. Remove any secret before pasting.
+      render: text
+    validations:
+      required: false

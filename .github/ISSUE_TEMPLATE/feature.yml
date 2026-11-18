@@ -1,0 +1,96 @@
+name: Feature / Task
+description: A small, verifiable unit of work with acceptance criteria.
+title: "[Feature]: "
+labels: ["type: feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep each task small enough to be delivered in a single pull request.
+
+  - type: dropdown
+    id: business-rule
+    attributes:
+      label: Business rule
+      description: Which rule does this task implement?
+      options:
+        - RN-01 — Create location
+        - RN-02 — Public read
+        - RN-03 — Duplicate detection
+        - RN-04 — Update location
+        - RN-05 — Daily edit limit
+        - RN-06 — Delete location
+        - RN-07 — Weather forecast
+        - Infrastructure / tooling
+        - Documentation
+        - Complementary (seed, Docker, resilience)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 — mandatory
+        - P1 — in priority order
+        - Complementary
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be possible after this task is done, and why?
+      placeholder: As an API client, I can ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable and verifiable outcomes. Prefer Given / When / Then.
+      placeholder: |
+        - [ ] Given ..., when ..., then the API responds with ...
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: Commands or requests that prove the criteria are met.
+      placeholder: |
+        npm run test:e2e -- locations
+        curl -i http://localhost:3000/v1/locations
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues that must be completed first.
+      placeholder: |
+        Blocked by #
+    validations:
+      required: false
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this task explicitly does NOT cover.
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Technical notes
+      description: Design decisions, references, edge cases.
+    validations:
+      required: false
