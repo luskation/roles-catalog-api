@@ -1,24 +1,16 @@
-import { VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
-import { cleanupOpenApiDoc } from 'nestjs-zod';
 import type { Env } from '../config/env.schema';
+import { createOpenApiDocument, enableApiVersioning } from './openapi';
 import { REQUEST_ID_HEADER, requestIdMiddleware } from './request-id';
 
 // Headers que um cliente de navegador precisa ler numa resposta cross-origin.
 const EXPOSED_HEADERS = ['ETag', 'Location', 'Retry-After', REQUEST_ID_HEADER];
 
 function setupOpenApi(app: NestExpressApplication): void {
-  const config = new DocumentBuilder()
-    .setTitle('Rolês API')
-    .setDescription('Catalog of nature-oriented locations, with weather forecasts from Open-Meteo.')
-    .setVersion('1.0.0')
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, cleanupOpenApiDoc(document), { jsonDocumentUrl: 'docs-json' });
+  SwaggerModule.setup('docs', app, createOpenApiDocument(app), { jsonDocumentUrl: 'docs-json' });
 }
 
 export function setupApp(app: NestExpressApplication): void {
@@ -33,6 +25,6 @@ export function setupApp(app: NestExpressApplication): void {
     app.enableCors({ origin: origins, exposedHeaders: EXPOSED_HEADERS });
   }
 
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  enableApiVersioning(app);
   setupOpenApi(app);
 }

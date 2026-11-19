@@ -22,7 +22,8 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage --passWithNoTests",
-    "test:e2e": "jest --config test/jest-e2e.json --passWithNoTests"
+    "test:e2e": "jest --config test/jest-e2e.json --passWithNoTests",
+    "openapi:generate": "npm run build && node dist/openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.11",
@@ -81,6 +82,7 @@
     "collectCoverageFrom": [
       "**/*.ts",
       "!main.ts",
+      "!openapi.ts",
       "!**/*.module.ts"
     ],
     "coverageDirectory": "../coverage"
