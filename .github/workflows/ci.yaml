@@ -52,6 +52,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check OpenAPI spec
+        run: npm run openapi:check
+
   security:
     name: Security
     runs-on: ubuntu-latest
