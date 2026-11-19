@@ -9,4 +9,12 @@ export const DOMAIN_ERROR_MAPPINGS = Symbol('DOMAIN_ERROR_MAPPINGS');
 export type DomainErrorMappings = Readonly<Record<string, DomainErrorMapping>>;
 
 // Todo código de DomainError lançado pelos módulos precisa estar aqui. Código sem mapa vira 500 e vai para o log, então a falta aparece em vez de passar em silêncio.
-export const domainErrorMappings: DomainErrorMappings = {};
+export const domainErrorMappings: DomainErrorMappings = {
+  // Invariantes da RN-01. O Zod já recusa esses casos com 400 antes de chegar ao domínio;
+  // o erro de domínio é a segunda barreira e responde com o mesmo status.
+  'invalid-location-name': { status: 400, title: 'Invalid location name' },
+  'invalid-location-description': { status: 400, title: 'Invalid location description' },
+  'invalid-coordinates': { status: 400, title: 'Invalid coordinates' },
+  // Só o domínio conhece a tabela categoria × ambiente, por isso este é 422 e não 400.
+  'incompatible-environment': { status: 422, title: 'Incompatible environment' },
+};
