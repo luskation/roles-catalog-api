@@ -21,8 +21,19 @@ export default tseslint.config(
       'no-console': 'error',
       '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true }],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
-      // Nest modules and DI-driven classes are often decorator-only.
+      // Proibe classes vazias, mas permite classes com decorators: módulos do Nest (@Module) são classes vazias.
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+      // Retira a regra de "no-unsafe" para classes, aceitando sem reclamar quando recebe um objeto comum. Senão, quase toda chamada do Nest dá erro.
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+    },
+  },
+  {
+    // Proíbem usar valores do tipo any, pois algumas bibliotecas devolvem "any" e isso pode gerar problemas de tipagem e fazer cast em cada linha só polui o teste.
+    files: ['**/*.spec.ts', '**/*.int-spec.ts', '**/*.e2e-spec.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
     },
   },
   {
