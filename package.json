@@ -23,7 +23,8 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage --passWithNoTests",
     "test:e2e": "jest --config test/jest-e2e.json --passWithNoTests",
-    "openapi:generate": "npm run build && node dist/openapi.js"
+    "openapi:generate": "npm run build && node dist/openapi.js",
+    "openapi:check": "npm run build && node scripts/check-openapi.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.11",
