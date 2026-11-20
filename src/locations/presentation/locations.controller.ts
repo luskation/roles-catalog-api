@@ -1,7 +1,10 @@
 import { Body, Controller, HttpStatus, Post, Res } from '@nestjs/common';
 import { ApiBody, ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ApiProblemResponse } from '../../shared/http/api-problem-response';
+import {
+  ApiProblemResponse,
+  REQUEST_ID_RESPONSE_HEADER,
+} from '../../shared/http/api-problem-response';
 import { problemTypeFor } from '../../shared/http/problem-details';
 import { CreateLocation } from '../application/create-location.use-case';
 import { CreateLocationDto } from './create-location.dto';
@@ -30,10 +33,7 @@ export class LocationsController {
     type: LocationResponseDto,
     headers: {
       Location: { description: 'URL of the new location.', schema: { type: 'string' } },
-      'X-Request-Id': {
-        description: 'Request id, also in error `instance`.',
-        schema: { type: 'string' },
-      },
+      ...REQUEST_ID_RESPONSE_HEADER,
     },
   })
   @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {

@@ -1,0 +1,480 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/locations": {
+      "post": {
+        "description": "Registers a nature-oriented location. It is available right away, with no moderation. The environment must be allowed for the category (e.g. a trail is always nature).",
+        "operationId": "createLocation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateLocationDto" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Location created.",
+            "headers": {
+              "Location": {
+                "description": "URL of the new location.",
+                "schema": { "type": "string" }
+              },
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LocationResponseDto" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid fields.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The request contains invalid fields.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "errors": [
+                    { "pointer": "/name", "detail": "is required" },
+                    {
+                      "pointer": "/description",
+                      "detail": "must be between 10 and 280 characters",
+                      "min": 10
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body must not exceed 10 KB.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Payload Too Large",
+                  "status": 413,
+                  "detail": "Request body must not exceed 10 KB.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "detail": "Content-Type must be application/json.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A trail must be in a nature environment, not urban.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "https://github.com/luskation/roles-catalog-api/blob/main/docs/errors.md#incompatible-environment",
+                  "title": "Incompatible environment",
+                  "status": 422,
+                  "detail": "A trail must be in a nature environment, not urban.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "category": "trail",
+                  "environment": "urban",
+                  "allowedEnvironments": ["nature"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "An unexpected error occurred.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a location",
+        "tags": ["locations"]
+      }
+    }
+  },
+  "info": {
+    "title": "Rolês API",
+    "description": "Catalog of nature-oriented locations.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [{ "name": "locations", "description": "Nature-oriented locations in the catalog." }],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "CreateLocationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "description": "Trimmed, with repeated spaces collapsed.",
+            "example": "Parque Ibirapuera"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 280,
+            "example": "Maior parque urbano de São Paulo, com lagos, museus e ciclovia."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "trail",
+              "waterfall",
+              "peak",
+              "camp_site",
+              "viewpoint",
+              "beach",
+              "nature_reserve",
+              "lake",
+              "park",
+              "botanical_garden"
+            ],
+            "example": "park"
+          },
+          "environment": {
+            "type": "string",
+            "enum": ["nature", "urban"],
+            "description": "Must be allowed for the category.",
+            "example": "urban"
+          },
+          "coordinates": {
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number", "minimum": -90, "maximum": 90, "example": -23.5874 },
+              "lon": { "type": "number", "minimum": -180, "maximum": 180, "example": -46.6576 }
+            },
+            "required": ["lat", "lon"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["name", "description", "category", "environment", "coordinates"],
+        "additionalProperties": false
+      },
+      "LocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+          },
+          "name": { "type": "string", "example": "Parque Ibirapuera" },
+          "description": {
+            "type": "string",
+            "example": "Maior parque urbano de São Paulo, com lagos, museus e ciclovia."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "trail",
+              "waterfall",
+              "peak",
+              "camp_site",
+              "viewpoint",
+              "beach",
+              "nature_reserve",
+              "lake",
+              "park",
+              "botanical_garden"
+            ]
+          },
+          "environment": { "type": "string", "enum": ["nature", "urban"] },
+          "coordinates": {
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number", "example": -23.5874 },
+              "lon": { "type": "number", "example": -46.6576 }
+            },
+            "required": ["lat", "lon"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "example": "2026-11-19T15:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "example": "2026-11-19T15:00:00.000Z"
+          },
+          "lastEditedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Last client edit; null until the first one.",
+            "example": null,
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "category",
+          "environment",
+          "coordinates",
+          "createdAt",
+          "updatedAt",
+          "lastEditedAt"
+        ]
+      }
+    }
+  }
+}
