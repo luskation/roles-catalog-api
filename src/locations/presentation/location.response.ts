@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CATEGORIES, ENVIRONMENTS } from '../domain/category';
+import type { LocationList } from '../application/list-locations.use-case';
 import type { Location } from '../domain/location';
 
 //  _id, GeoJSON e version nunca saem daqui.
@@ -40,4 +41,27 @@ export function toLocationResponse(location: Location): LocationResponse {
     updatedAt: location.updatedAt.toISOString(),
     lastEditedAt: location.lastEditedAt?.toISOString() ?? null,
   };
+}
+
+export const locationListResponseSchema = z.object({
+  data: z.array(locationResponseSchema),
+  meta: z.object({
+    page: z.int().meta({ example: 1 }),
+    limit: z.int().meta({ example: 20 }),
+    total: z.int().meta({ description: 'Locations matching the filters.', example: 1 }),
+    totalPages: z.int().meta({ example: 1 }),
+  }),
+});
+
+export type LocationListResponse = z.infer<typeof locationListResponseSchema>;
+
+export class LocationListResponseDto extends createZodDto(locationListResponseSchema) {}
+
+export function toLocationListResponse(list: LocationList): LocationListResponse {
+  const { items, ...meta } = list;
+  return { data: items.map(toLocationResponse), meta };
+}
+
+export function locationETag(location: Location): string {
+  return `"${String(location.version)}"`;
 }
