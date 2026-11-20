@@ -1,36 +1,9 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CATEGORIES, ENVIRONMENTS } from '../domain/category';
-import { characterCount } from '../domain/character-count';
 import { DESCRIPTION_MAX_LENGTH, DESCRIPTION_MIN_LENGTH } from '../domain/location';
 import { LOCATION_NAME_MAX_LENGTH, LOCATION_NAME_MIN_LENGTH } from '../domain/location-name';
-
-// Conta o tamanho como o domínio (grafemas, depois do trim). O .min()/.max() do Zod conta
-// unidades UTF-16 e recusaria com 400 um nome com emojis que o domínio aceita.
-// Sem mensagem própria: o texto do erro sai do mapper central, que lê os limites da .meta().
-function text(min: number, max: number): z.ZodString {
-  return z
-    .string()
-    .superRefine((value, ctx) => {
-      const length = characterCount(value.trim());
-      const common = { origin: 'string', inclusive: true, input: value } as const;
-
-      if (length < min) {
-        ctx.addIssue({
-          ...common,
-          code: 'too_small',
-          minimum: min,
-        });
-      } else if (length > max) {
-        ctx.addIssue({
-          ...common,
-          code: 'too_big',
-          maximum: max,
-        });
-      }
-    })
-    .meta({ minLength: min, maxLength: max });
-}
+import { text } from './text.schema';
 
 export const createLocationSchema = z
   .object({
