@@ -1,6 +1,8 @@
 export interface DomainErrorMapping {
   status: number;
   title: string;
+  // Erro genérico: responde com type about:blank, sem entrada no catálogo de erros.
+  generic?: true;
 }
 
 // Token de DI, para os testes poderem registrar mapeamentos dos próprios códigos.
@@ -17,4 +19,5 @@ export const domainErrorMappings: DomainErrorMappings = {
   'invalid-coordinates': { status: 400, title: 'Invalid coordinates' },
   // Só o domínio conhece a tabela categoria × ambiente, por isso este é 422 e não 400.
   'incompatible-environment': { status: 422, title: 'Incompatible environment' },
+  'location-not-found': { status: 404, title: 'Not Found', generic: true },
 };

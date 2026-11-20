@@ -232,7 +232,7 @@ describe('POST /v1/locations (e2e)', () => {
   it('answers other methods on the collection with 405', async () => {
     const res = await request(app.getHttpServer()).delete('/v1/locations').expect(405);
 
-    expect(res.headers.allow).toBe('POST');
+    expect(res.headers.allow).toBe('GET, HEAD, POST');
   });
 
   it('documents the operation in OpenAPI', async () => {

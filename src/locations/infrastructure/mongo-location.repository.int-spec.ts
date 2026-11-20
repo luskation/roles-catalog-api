@@ -1,7 +1,7 @@
 import { type Db, MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import * as os from 'node:os';
-import { Location } from '../domain/location';
+import { type CreateLocationProps, Location } from '../domain/location';
 import { LOCATIONS_COLLECTION, type LocationDocument } from './location.document';
 import { MongoLocationRepository } from './mongo-location.repository';
 
@@ -28,6 +28,24 @@ describe('MongoLocationRepository', () => {
     await mongo.stop();
   });
 
+  beforeEach(async () => {
+    await db.collection(LOCATIONS_COLLECTION).deleteMany({});
+  });
+
+  const park: CreateLocationProps = {
+    name: 'Parque Ibirapuera',
+    description: 'Maior parque urbano de São Paulo, com lagos e ciclovia.',
+    category: 'park',
+    environment: 'urban',
+    coordinates: { lat: -23.5874, lon: -46.6576 },
+  };
+
+  const save = async (props: CreateLocationProps, createdAt: string): Promise<Location> => {
+    const location = Location.create(props, new Date(createdAt));
+    await repository.insert(location);
+    return location;
+  };
+
   it('creates the 2dsphere index on startup, idempotently', async () => {
     await repository.onModuleInit();
 
@@ -36,6 +54,7 @@ describe('MongoLocationRepository', () => {
     expect(indexes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'location_2dsphere', key: { location: '2dsphere' } }),
+        expect.objectContaining({ name: 'createdAt_-1__id_-1', key: { createdAt: -1, _id: -1 } }),
       ]),
     );
   });
@@ -68,5 +87,89 @@ describe('MongoLocationRepository', () => {
 
     expect(nearby.map((document) => document._id)).toEqual([location.id]);
     expect(nearby[0]).toMatchObject({ version: 1, lastEditedAt: null });
+  });
+
+  describe('findById', () => {
+    it('rebuilds the stored location', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+
+      await expect(repository.findById(location.id)).resolves.toEqual(location);
+    });
+
+    it('returns null when no location has the id', async () => {
+      await expect(repository.findById('3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f')).resolves.toBeNull();
+    });
+  });
+
+  describe('findPage', () => {
+    const all = { page: 1, limit: 20 };
+
+    it('orders by createdAt desc, then by id desc on ties', async () => {
+      const older = await save(park, '2026-11-19T10:00:00.000Z');
+      const tiedA = await save({ ...park, name: 'Parque Villa-Lobos' }, '2026-11-19T11:00:00.000Z');
+      const tiedB = await save({ ...park, name: 'Parque do Carmo' }, '2026-11-19T11:00:00.000Z');
+      const [firstTied, secondTied] = tiedA.id > tiedB.id ? [tiedA, tiedB] : [tiedB, tiedA];
+
+      const { items } = await repository.findPage({}, all);
+
+      expect(items.map((location) => location.id)).toEqual([firstTied.id, secondTied.id, older.id]);
+    });
+
+    it('slices the requested page and counts every match', async () => {
+      const hours = ['10', '11', '12', '13', '14'];
+      const saved: Location[] = [];
+      for (const [index, hour] of hours.entries()) {
+        saved.push(
+          await save({ ...park, name: `Parque ${String(index)}` }, `2026-11-19T${hour}:00:00.000Z`),
+        );
+      }
+
+      const { items, total } = await repository.findPage({}, { page: 2, limit: 2 });
+
+      expect(total).toBe(5);
+      expect(items.map((location) => location.id)).toEqual([saved[2]?.id, saved[1]?.id]);
+    });
+
+    it('returns no items past the last page, keeping the total', async () => {
+      await save(park, '2026-11-19T10:00:00.000Z');
+
+      await expect(repository.findPage({}, { page: 3, limit: 20 })).resolves.toEqual({
+        items: [],
+        total: 1,
+      });
+    });
+
+    it('filters by category and environment', async () => {
+      await save(park, '2026-11-19T10:00:00.000Z');
+      const lake = await save(
+        { ...park, name: 'Lago do Ibirapuera', category: 'lake', environment: 'nature' },
+        '2026-11-19T11:00:00.000Z',
+      );
+
+      const byCategory = await repository.findPage({ category: 'lake' }, all);
+      const byEnvironment = await repository.findPage({ environment: 'nature' }, all);
+
+      expect(byCategory.items.map((location) => location.id)).toEqual([lake.id]);
+      expect(byEnvironment.items.map((location) => location.id)).toEqual([lake.id]);
+    });
+
+    it('matches part of the normalized name', async () => {
+      const location = await save(park, '2026-11-19T10:00:00.000Z');
+      await save({ ...park, name: 'Parque Villa-Lobos' }, '2026-11-19T11:00:00.000Z');
+
+      const { items, total } = await repository.findPage({ nameContains: 'ibira' }, all);
+
+      expect(total).toBe(1);
+      expect(items.map((found) => found.id)).toEqual([location.id]);
+    });
+
+    it('treats regex characters in the search term as plain text', async () => {
+      await save(park, '2026-11-19T10:00:00.000Z');
+
+      await expect(repository.findPage({ nameContains: '.*' }, all)).resolves.toEqual({
+        items: [],
+        total: 0,
+      });
+    });
   });
 });

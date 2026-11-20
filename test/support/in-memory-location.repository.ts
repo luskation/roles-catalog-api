@@ -1,0 +1,39 @@
+import {
+  type LocationFilter,
+  type LocationPage,
+  LocationRepository,
+  type PageRequest,
+} from '../../src/locations/application/location.repository';
+import type { Location } from '../../src/locations/domain/location';
+
+// Repositório em memória para testes de use case. Segue o contrato do port, inclusive a ordem fixa (createdAt desc, depois id desc), para os testes não dependerem do Mongo.
+export class InMemoryLocationRepository extends LocationRepository {
+  readonly saved: Location[] = [];
+
+  insert(location: Location): Promise<void> {
+    this.saved.push(location);
+    return Promise.resolve();
+  }
+
+  findById(id: string): Promise<Location | null> {
+    return Promise.resolve(this.saved.find((location) => location.id === id) ?? null);
+  }
+
+  findPage(filter: LocationFilter, { page, limit }: PageRequest): Promise<LocationPage> {
+    const matching = this.saved
+      .filter(
+        (location) =>
+          (filter.category === undefined || location.category === filter.category) &&
+          (filter.environment === undefined || location.environment === filter.environment) &&
+          (filter.nameContains === undefined ||
+            location.name.normalized().includes(filter.nameContains)),
+      )
+      .sort(
+        (a, b) =>
+          b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      );
+
+    const start = (page - 1) * limit;
+    return Promise.resolve({ items: matching.slice(start, start + limit), total: matching.length });
+  }
+}

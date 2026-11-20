@@ -1,5 +1,5 @@
-import { Body, Controller, HttpStatus, Post, Res } from '@nestjs/common';
-import { ApiBody, ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpStatus, Param, Post, Query, Res } from '@nestjs/common';
+import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   ApiProblemResponse,
@@ -7,17 +7,29 @@ import {
 } from '../../shared/http/api-problem-response';
 import { problemTypeFor } from '../../shared/http/problem-details';
 import { CreateLocation } from '../application/create-location.use-case';
+import { GetLocation } from '../application/get-location.use-case';
+import { ListLocations } from '../application/list-locations.use-case';
 import { CreateLocationDto } from './create-location.dto';
+import { ListLocationsQueryDto } from './list-locations.dto';
+import { LocationIdParamsDto } from './location-id.params';
 import {
+  locationETag,
+  type LocationListResponse,
+  LocationListResponseDto,
   type LocationResponse,
   LocationResponseDto,
+  toLocationListResponse,
   toLocationResponse,
 } from './location.response';
 
 @ApiTags('locations')
 @Controller('locations')
 export class LocationsController {
-  constructor(private readonly createLocation: CreateLocation) {}
+  constructor(
+    private readonly createLocation: CreateLocation,
+    private readonly listLocations: ListLocations,
+    private readonly getLocation: GetLocation,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -63,6 +75,61 @@ export class LocationsController {
     const location = await this.createLocation.execute(body);
 
     response.location(`/v1/locations/${location.id}`);
+    return toLocationResponse(location);
+  }
+
+  @Get()
+  @ApiOperation({
+    operationId: 'listLocations',
+    summary: 'List locations',
+    description:
+      'Public, paginated list of the catalog, newest first (ties broken by id). ' +
+      'Filters combine with AND; `q` matches part of the name, ignoring case, accents and punctuation.',
+  })
+  @ApiOkResponse({
+    description: 'A page of locations. A page past the last one has an empty `data`.',
+    type: LocationListResponseDto,
+    headers: REQUEST_ID_RESPONSE_HEADER,
+  })
+  @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
+    errors: [{ parameter: 'limit', detail: 'must be between 1 and 100', max: 100 }],
+  })
+  @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
+  async list(@Query() query: ListLocationsQueryDto): Promise<LocationListResponse> {
+    return toLocationListResponse(await this.listLocations.execute(query));
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    operationId: 'getLocation',
+    summary: 'Get a location',
+    description:
+      'Returns one location. The `ETag` header holds its current version, ' +
+      'required in `If-Match` to update or delete it.',
+  })
+  @ApiOkResponse({
+    description: 'The location.',
+    type: LocationResponseDto,
+    headers: {
+      ETag: { description: 'Current version of the location.', schema: { type: 'string' } },
+      ...REQUEST_ID_RESPONSE_HEADER,
+    },
+  })
+  @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
+    errors: [{ parameter: 'id', detail: 'must be a valid UUID' }],
+  })
+  @ApiProblemResponse(
+    HttpStatus.NOT_FOUND,
+    'Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.',
+  )
+  @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
+  async get(
+    @Param() { id }: LocationIdParamsDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LocationResponse> {
+    const location = await this.getLocation.execute(id);
+
+    response.setHeader('ETag', locationETag(location));
     return toLocationResponse(location);
   }
 }

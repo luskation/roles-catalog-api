@@ -37,12 +37,17 @@ export class LocationName {
 
   // Forma usada para busca e para comparar nomes na duplicidade: minúsculo, sem acento e sem pontuação.
   normalized(): string {
-    return this.value
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .replace(/[\p{P}\p{S}]+/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return normalizeName(this.value);
   }
+}
+
+// A mesma normalização para texto solto, como o termo de busca (RN-02), que não precisa ser um nome válido.
+export function normalizeName(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[\p{P}\p{S}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

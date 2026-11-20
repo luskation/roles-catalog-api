@@ -25,14 +25,14 @@ API REST de um catálogo de locais com pegada de natureza, da trilha ao parque d
 | Regra | Descrição                             | Status          |
 | ----- | ------------------------------------- | --------------- |
 | RN-01 | Cadastro de local                     | ✅ implementada |
-| RN-02 | Leitura pública (listagem e consulta) | ⏳ planejada    |
+| RN-02 | Leitura pública (listagem e consulta) | ✅ implementada |
 | RN-03 | Recusa de locais duplicados           | ⏳ planejada    |
 | RN-04 | Edição de local                       | ⏳ planejada    |
 | RN-05 | Limite de uma edição por dia          | ⏳ planejada    |
 | RN-06 | Exclusão de local                     | ⏳ planejada    |
 | RN-07 | Previsão do tempo (Open-Meteo)        | ⏳ planejada    |
 
-Hoje a API expõe só o `POST /v1/locations`.
+Hoje a API expõe `POST /v1/locations`, `GET /v1/locations` e `GET /v1/locations/:id`.
 
 ## Stack
 
@@ -358,6 +358,77 @@ Content-Type: application/json; charset=utf-8
 }
 ```
 
+### Exemplo: listar e buscar locais
+
+A listagem é pública e paginada (`page` começa em 1; `limit` padrão 20, máximo 100), com os mais novos primeiro. Os filtros `category`, `environment` e `q` se combinam; o `q` busca parte do nome sem diferenciar maiúsculas, acentos e pontuação.
+
+**Bash**
+
+```bash
+curl -i "http://localhost:3000/v1/locations?environment=nature&q=jaragua&limit=10"
+```
+
+**PowerShell**
+
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:3000/v1/locations?environment=nature&q=jaragua&limit=10' |
+  ConvertTo-Json -Depth 5
+```
+
+**Resposta `200 OK`**:
+
+```json
+{
+  "data": [
+    {
+      "id": "d6682706-f9cd-4b6f-b8b2-4c419c639554",
+      "name": "Pico do Jaraguá",
+      "description": "Ponto mais alto da cidade de São Paulo, com trilhas.",
+      "category": "peak",
+      "environment": "nature",
+      "coordinates": { "lat": -23.4566, "lon": -46.7667 },
+      "createdAt": "2026-11-20T17:06:07.845Z",
+      "updatedAt": "2026-11-20T17:06:07.845Z",
+      "lastEditedAt": null
+    }
+  ],
+  "meta": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+}
+```
+
+Uma página depois da última responde `200` com `data` vazio. Valores fora dos limites respondem `400`.
+
+### Exemplo: consultar um local
+
+Troque o id pelo `id` devolvido no cadastro.
+
+**Bash**
+
+```bash
+curl -i http://localhost:3000/v1/locations/573b18c9-e59d-4efa-8153-0f5cc13cbc56
+```
+
+**PowerShell**
+
+O `Invoke-WebRequest` (e não o `Invoke-RestMethod`) dá acesso aos headers:
+
+```powershell
+$res = Invoke-WebRequest -Uri http://localhost:3000/v1/locations/573b18c9-e59d-4efa-8153-0f5cc13cbc56
+$res.Headers['ETag']
+$res.Content
+```
+
+**Resposta `200 OK`** (só os headers principais):
+
+```http
+HTTP/1.1 200 OK
+X-Request-Id: 5095c3ea-4a16-4b82-ad0c-067b89b31060
+ETag: "1"
+Content-Type: application/json; charset=utf-8
+```
+
+O corpo é o mesmo do cadastro. O `ETag` é a versão atual do local: a edição e a exclusão vão exigi-lo no header `If-Match`. Um id que não é UUID responde `400`, e um UUID que não existe responde `404`.
+
 ### Exemplo: categoria incompatível com o ambiente (422)
 
 Uma trilha (`trail`) só pode estar em ambiente `nature`.
@@ -476,7 +547,7 @@ Monólito modular (um módulo NestJS por contexto) com arquitetura hexagonal den
 flowchart LR
   subgraph locations["Módulo locations"]
     direction TB
-    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, port LocationRepository"]
+    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation<br/>port LocationRepository"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implementa .-> LA
     LI --> LD
