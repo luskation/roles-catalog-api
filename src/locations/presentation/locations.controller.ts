@@ -37,7 +37,10 @@ export class LocationsController {
     },
   })
   @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
-    errors: [{ pointer: '/name', detail: 'must have at least 3 characters', min: 3 }],
+    errors: [
+      { pointer: '/name', detail: 'is required' },
+      { pointer: '/description', detail: 'must be between 10 and 280 characters', min: 10 },
+    ],
   })
   @ApiProblemResponse(HttpStatus.PAYLOAD_TOO_LARGE, 'Request body must not exceed 10 KB.')
   @ApiProblemResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'Content-Type must be application/json.')
