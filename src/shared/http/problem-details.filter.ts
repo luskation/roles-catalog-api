@@ -95,7 +95,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     return {
       ...error.details,
-      type: problemTypeFor(error.code),
+      type: mapping.generic ? BLANK_TYPE : problemTypeFor(error.code),
       title: mapping.title,
       status: mapping.status,
       detail: error.message,
