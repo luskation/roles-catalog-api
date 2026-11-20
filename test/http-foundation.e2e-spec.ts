@@ -203,8 +203,8 @@ describe('HTTP foundation (e2e)', () => {
       expect(res.body).toMatchObject({ type: 'about:blank', status: 400 });
       expect(res.body.errors).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ pointer: '/name', min: 3 }),
-          expect.objectContaining({ pointer: '/size/count', max: 5 }),
+          { pointer: '/name', detail: 'must be at least 3 characters', min: 3 },
+          { pointer: '/size/count', detail: 'must be <= 5', max: 5 },
           { pointer: '/$where', detail: 'Unknown field.' },
         ]),
       );
@@ -213,7 +213,9 @@ describe('HTTP foundation (e2e)', () => {
     it('names the invalid query parameter with its bounds', async () => {
       const res = await http().get('/v1/things?limit=500').expect(400);
 
-      expect(res.body.errors).toEqual([expect.objectContaining({ parameter: 'limit', max: 100 })]);
+      expect(res.body.errors).toEqual([
+        { parameter: 'limit', detail: 'must be between 1 and 100', max: 100 },
+      ]);
     });
 
     it('passes the parsed DTO to the handler', async () => {

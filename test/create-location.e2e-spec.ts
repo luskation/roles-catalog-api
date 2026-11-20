@@ -136,6 +136,20 @@ describe('POST /v1/locations (e2e)', () => {
       expect(res.body.errors).toEqual([expect.objectContaining({ pointer: `/${field}` })]);
     });
 
+    it('answers a missing name with the full problem details', async () => {
+      const res = await post({ ...validBody, name: undefined }).expect(400);
+
+      expect(res.headers['content-type']).toBe('application/problem+json; charset=utf-8');
+      expect(res.body).toEqual({
+        type: 'about:blank',
+        title: 'Bad Request',
+        status: 400,
+        detail: 'The request contains invalid fields.',
+        errors: [{ pointer: '/name', detail: 'is required' }],
+        instance: res.headers['x-request-id'],
+      });
+    });
+
     it('rejects unknown fields, blocking mass assignment', async () => {
       const res = await post({ ...validBody, id: 'mine', version: 99 }).expect(400);
 
@@ -160,8 +174,8 @@ describe('POST /v1/locations (e2e)', () => {
 
       expect(res.body.errors).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ pointer: '/name', min: 3 }),
-          expect.objectContaining({ pointer: '/description', max: 280 }),
+          { pointer: '/name', detail: 'must be between 3 and 100 characters', min: 3 },
+          { pointer: '/description', detail: 'must be between 10 and 280 characters', max: 280 },
         ]),
       );
     });
@@ -175,9 +189,13 @@ describe('POST /v1/locations (e2e)', () => {
 
       expect(res.body.errors).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ pointer: '/category' }),
-          expect.objectContaining({ pointer: '/coordinates/lat', max: 90 }),
-          expect.objectContaining({ pointer: '/coordinates/lon', min: -180 }),
+          {
+            pointer: '/category',
+            detail:
+              'must be one of: trail, waterfall, peak, camp_site, viewpoint, beach, nature_reserve, lake, park, botanical_garden',
+          },
+          { pointer: '/coordinates/lat', detail: 'must be between -90 and 90', max: 90 },
+          { pointer: '/coordinates/lon', detail: 'must be between -180 and 180', min: -180 },
         ]),
       );
     });
