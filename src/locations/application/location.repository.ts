@@ -1,4 +1,5 @@
 import type { Category, Environment } from '../domain/category';
+import type { Coordinates } from '../domain/coordinates';
 import type { Location } from '../domain/location';
 
 export interface LocationFilter {
@@ -29,4 +30,12 @@ export abstract class LocationRepository {
   // Ordem fixa: createdAt desc e, no empate, id desc. Sem isso, locais criados no mesmo
   // instante poderiam trocar de página entre uma requisição e outra.
   abstract findPage(filter: LocationFilter, page: PageRequest): Promise<LocationPage>;
+
+  // Candidatos a duplicado (RN-03): locais da categoria a até `radiusMeters` do ponto.
+  // Pode trazer alguns a mais perto do limite; quem decide o raio exato é o domínio (findDuplicate).
+  abstract findNearby(
+    category: Category,
+    coordinates: Coordinates,
+    radiusMeters: number,
+  ): Promise<Location[]>;
 }

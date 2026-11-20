@@ -6,9 +6,15 @@ import {
   LocationRepository,
   type PageRequest,
 } from '../application/location.repository';
+import type { Category } from '../domain/category';
+import type { Coordinates } from '../domain/coordinates';
 import type { Location } from '../domain/location';
 import { toLocation, toLocationDocument } from './location-document.mapper';
 import { LOCATIONS_COLLECTION, type LocationDocument } from './location.document';
+
+// Folga no raio da consulta. O Mongo e o domínio calculam a distância de jeitos um pouco
+// diferentes; com a folga, um local a exatamente 100 m chega como candidato e o domínio decide.
+const NEARBY_MARGIN_METERS = 1;
 
 @Injectable()
 export class MongoLocationRepository extends LocationRepository implements OnModuleInit {
@@ -23,6 +29,8 @@ export class MongoLocationRepository extends LocationRepository implements OnMod
   async onModuleInit(): Promise<void> {
     await this.collection.createIndexes([
       { key: { location: '2dsphere' }, name: 'location_2dsphere' },
+      // Busca de duplicados: mesma categoria perto de um ponto (RN-03).
+      { key: { category: 1, location: '2dsphere' }, name: 'category_1_location_2dsphere' },
       // Atende a ordem fixa da listagem sem ordenar em memória.
       { key: { createdAt: -1, _id: -1 }, name: 'createdAt_-1__id_-1' },
     ]);
@@ -55,6 +63,26 @@ export class MongoLocationRepository extends LocationRepository implements OnMod
       .toArray();
 
     return { items: documents.map(toLocation), total };
+  }
+
+  async findNearby(
+    category: Category,
+    coordinates: Coordinates,
+    radiusMeters: number,
+  ): Promise<Location[]> {
+    const documents = await this.collection
+      .find({
+        category,
+        location: {
+          $nearSphere: {
+            $geometry: { type: 'Point', coordinates: [coordinates.lon, coordinates.lat] },
+            $maxDistance: radiusMeters + NEARBY_MARGIN_METERS,
+          },
+        },
+      })
+      .toArray();
+
+    return documents.map(toLocation);
   }
 }
 

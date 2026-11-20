@@ -1,6 +1,7 @@
 import { type Db, MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import * as os from 'node:os';
+import { Coordinates } from '../domain/coordinates';
 import { type CreateLocationProps, Location } from '../domain/location';
 import { LOCATIONS_COLLECTION, type LocationDocument } from './location.document';
 import { MongoLocationRepository } from './mongo-location.repository';
@@ -55,6 +56,10 @@ describe('MongoLocationRepository', () => {
       expect.arrayContaining([
         expect.objectContaining({ name: 'location_2dsphere', key: { location: '2dsphere' } }),
         expect.objectContaining({ name: 'createdAt_-1__id_-1', key: { createdAt: -1, _id: -1 } }),
+        expect.objectContaining({
+          name: 'category_1_location_2dsphere',
+          key: { category: 1, location: '2dsphere' },
+        }),
       ]),
     );
   });
@@ -170,6 +175,44 @@ describe('MongoLocationRepository', () => {
         items: [],
         total: 0,
       });
+    });
+  });
+
+  describe('findNearby', () => {
+    const origin = Coordinates.create(park.coordinates);
+    // Desloca para o norte em metros, no raio que o MongoDB usa.
+    const north = (meters: number): { lat: number; lon: number } => ({
+      lat: park.coordinates.lat + (meters / 6_378_100) * (180 / Math.PI),
+      lon: park.coordinates.lon,
+    });
+    const ids = (locations: Location[]): string[] => locations.map((location) => location.id);
+
+    it('finds locations of the category within the radius, nearest first', async () => {
+      const far = await save({ ...park, coordinates: north(90) }, '2026-11-19T10:00:00.000Z');
+      const near = await save({ ...park, coordinates: north(40) }, '2026-11-19T11:00:00.000Z');
+
+      expect(ids(await repository.findNearby('park', origin, 100))).toEqual([near.id, far.id]);
+    });
+
+    it('includes a location at exactly the radius', async () => {
+      const edge = await save({ ...park, coordinates: north(100) }, '2026-11-19T10:00:00.000Z');
+
+      expect(ids(await repository.findNearby('park', origin, 100))).toEqual([edge.id]);
+    });
+
+    it('leaves out locations clearly beyond the radius', async () => {
+      await save({ ...park, coordinates: north(150) }, '2026-11-19T10:00:00.000Z');
+
+      await expect(repository.findNearby('park', origin, 100)).resolves.toEqual([]);
+    });
+
+    it('leaves out other categories at the same point', async () => {
+      await save(
+        { ...park, name: 'Lago do Ibirapuera', category: 'lake', environment: 'nature' },
+        '2026-11-19T10:00:00.000Z',
+      );
+
+      await expect(repository.findNearby('park', origin, 100)).resolves.toEqual([]);
     });
   });
 });
