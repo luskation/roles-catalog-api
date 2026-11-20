@@ -7,6 +7,7 @@ import { LOCATION_NAME_MAX_LENGTH, LOCATION_NAME_MIN_LENGTH } from '../domain/lo
 
 // Conta o tamanho como o domínio (grafemas, depois do trim). O .min()/.max() do Zod conta
 // unidades UTF-16 e recusaria com 400 um nome com emojis que o domínio aceita.
+// Sem mensagem própria: o texto do erro sai do mapper central, que lê os limites da .meta().
 function text(min: number, max: number): z.ZodString {
   return z
     .string()
@@ -19,14 +20,12 @@ function text(min: number, max: number): z.ZodString {
           ...common,
           code: 'too_small',
           minimum: min,
-          message: `must have at least ${String(min)} characters`,
         });
       } else if (length > max) {
         ctx.addIssue({
           ...common,
           code: 'too_big',
           maximum: max,
-          message: `must have at most ${String(max)} characters`,
         });
       }
     })

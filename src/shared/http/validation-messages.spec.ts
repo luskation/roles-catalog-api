@@ -69,6 +69,10 @@ describe('describeIssue', () => {
       expect(messageFor(field(z.number().max(10)), { field: 11 })).toBe('must be <= 10');
     });
 
+    it('ignores the implicit safe-integer range of an integer', () => {
+      expect(messageFor(field(z.number().int().max(5)), { field: 9 })).toBe('must be <= 5');
+    });
+
     it('describes an exclusive bound', () => {
       expect(messageFor(field(z.number().positive()), { field: 0 })).toBe('must be > 0');
     });

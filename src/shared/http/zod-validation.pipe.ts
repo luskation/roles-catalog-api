@@ -18,12 +18,16 @@ export class ZodValidationPipe implements PipeTransform {
       throw new TypeError(`${metatype.name} must be created from a Zod 4 schema`);
     }
 
-    const result = metatype.schema.safeParse(value);
+    // reportInput: sem ele, um campo ausente e um campo com tipo errado geram a mesma issue.
+    // O valor recebido fica só na issue, nunca chega à resposta.
+    const result = metatype.schema.safeParse(value, { reportInput: true });
 
     if (result.success) {
       return result.data;
     }
 
-    throw new RequestValidationException(toValidationErrors(type, result.error.issues));
+    throw new RequestValidationException(
+      toValidationErrors(type, metatype.schema, result.error.issues),
+    );
   }
 }

@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { z } from 'zod';
 import type { ValidationErrorItem } from './problem-details';
+import { describeIssue, UNKNOWN_FIELD } from './validation-messages';
 
 export type ValidationSource = 'body' | 'query' | 'param';
 
@@ -31,8 +32,10 @@ function bounds(issue: z.core.$ZodIssue): Pick<ValidationErrorItem, 'min' | 'max
 }
 
 // Converte as issues do Zod na lista pública `errors`. As issues cruas nunca são expostas: têm formato interno e, em alguns casos, o valor recebido.
+// O schema validado entra para a mensagem poder citar os dois limites de um campo.
 export function toValidationErrors(
   source: ValidationSource,
+  schema: z.ZodType,
   issues: readonly z.core.$ZodIssue[],
 ): ValidationErrorItem[] {
   return issues.flatMap((issue): ValidationErrorItem[] => {
@@ -40,10 +43,12 @@ export function toValidationErrors(
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => ({
         ...locate(source, [...issue.path, key]),
-        detail: 'Unknown field.',
+        detail: UNKNOWN_FIELD,
       }));
     }
 
-    return [{ ...locate(source, issue.path), detail: issue.message, ...bounds(issue) }];
+    return [
+      { ...locate(source, issue.path), detail: describeIssue(issue, schema), ...bounds(issue) },
+    ];
   });
 }
