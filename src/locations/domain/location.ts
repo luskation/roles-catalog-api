@@ -19,6 +19,14 @@ export class InvalidDescriptionError extends DomainError {
   }
 }
 
+export class LocationNotFoundError extends DomainError {
+  readonly code = 'location-not-found';
+
+  constructor(id: string) {
+    super(`Location ${id} was not found.`);
+  }
+}
+
 export interface CreateLocationProps {
   name: string;
   description: string;
