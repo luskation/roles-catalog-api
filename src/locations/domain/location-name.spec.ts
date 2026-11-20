@@ -1,4 +1,4 @@
-import { InvalidLocationNameError, LocationName } from './location-name';
+import { InvalidLocationNameError, LocationName, normalizeName } from './location-name';
 
 describe('LocationName', () => {
   describe('create', () => {
@@ -70,6 +70,22 @@ describe('LocationName', () => {
       expect(LocationName.create('Jaraguá').normalized()).toBe(
         LocationName.create('Jaraguá').normalized(),
       );
+    });
+  });
+
+  describe('normalizeName', () => {
+    it('applies the same normalization as LocationName to free text', () => {
+      const name = LocationName.create('Cachoeira do Saltão!');
+
+      expect(normalizeName('Cachoeira do Saltão!')).toBe(name.normalized());
+    });
+
+    it('accepts text shorter than a valid name, as search terms are', () => {
+      expect(normalizeName('  Sã ')).toBe('sa');
+    });
+
+    it('turns text made only of punctuation into an empty string', () => {
+      expect(normalizeName('.*+?')).toBe('');
     });
   });
 });

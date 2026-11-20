@@ -1,17 +1,8 @@
 import { FakeClock } from '../../../test/support/fake-clock';
+import { InMemoryLocationRepository } from '../../../test/support/in-memory-location.repository';
 import { IncompatibleEnvironmentError } from '../domain/category';
-import type { CreateLocationProps, Location } from '../domain/location';
+import type { CreateLocationProps } from '../domain/location';
 import { CreateLocation } from './create-location.use-case';
-import { LocationRepository } from './location.repository';
-
-class InMemoryLocationRepository extends LocationRepository {
-  readonly saved: Location[] = [];
-
-  insert(location: Location): Promise<void> {
-    this.saved.push(location);
-    return Promise.resolve();
-  }
-}
 
 const input: CreateLocationProps = {
   name: 'Parque Ibirapuera',
