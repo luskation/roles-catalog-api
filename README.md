@@ -1,0 +1,578 @@
+🇧🇷 Português | [🇺🇸 English](README.en.md)
+
+# Rolês API
+
+[![CI](https://github.com/luskation/roles-catalog-api/actions/workflows/ci.yaml/badge.svg)](https://github.com/luskation/roles-catalog-api/actions/workflows/ci.yaml)
+
+API REST de um catálogo de locais com pegada de natureza, da trilha ao parque do bairro.
+
+## Sumário
+
+- [Status do projeto](#status-do-projeto)
+- [Stack](#stack)
+- [Pré-requisitos](#pré-requisitos)
+- [Instalação do Node.js](#instalação-do-nodejs)
+- [MongoDB](#mongodb)
+- [Configuração](#configuração)
+- [Como rodar](#como-rodar)
+- [Documentação da API](#documentação-da-api)
+- [Testes e qualidade](#testes-e-qualidade)
+- [Arquitetura](#arquitetura)
+- [Solução de problemas](#solução-de-problemas)
+
+## Status do projeto
+
+| Regra | Descrição                             | Status          |
+| ----- | ------------------------------------- | --------------- |
+| RN-01 | Cadastro de local                     | ✅ implementada |
+| RN-02 | Leitura pública (listagem e consulta) | ⏳ planejada    |
+| RN-03 | Recusa de locais duplicados           | ⏳ planejada    |
+| RN-04 | Edição de local                       | ⏳ planejada    |
+| RN-05 | Limite de uma edição por dia          | ⏳ planejada    |
+| RN-06 | Exclusão de local                     | ⏳ planejada    |
+| RN-07 | Previsão do tempo (Open-Meteo)        | ⏳ planejada    |
+
+Hoje a API expõe só o `POST /v1/locations`.
+
+## Stack
+
+| Camada    | Tecnologia                                              |
+| --------- | ------------------------------------------------------- |
+| Runtime   | Node.js 24 (LTS)                                        |
+| Framework | NestJS 11.2.11 (Express)                                |
+| Linguagem | TypeScript 6.0.3 (`strict`)                             |
+| Banco     | MongoDB, com o driver oficial `mongodb` 7.9.0 (sem ODM) |
+| Validação | Zod 4.6.7 (via `nestjs-zod`)                            |
+| Testes    | Jest 30.5.2, Supertest, `mongodb-memory-server`         |
+
+## Pré-requisitos
+
+| Ferramenta                           | Versão                                       | Observação                                          |
+| ------------------------------------ | -------------------------------------------- | --------------------------------------------------- |
+| [Git](https://git-scm.com/downloads) | qualquer recente                             | para clonar o repositório                           |
+| Node.js                              | **24.x**                                     | veja [Instalação do Node.js](#instalação-do-nodejs) |
+| npm                                  | o que vem com o Node 24                      |                                                     |
+| MongoDB                              | 9.0 local **ou** um cluster no MongoDB Atlas | veja [MongoDB](#mongodb)                            |
+
+A versão do Node é obrigatória. O `.nvmrc` fixa a versão 24, o `package.json` declara `"engines": { "node": ">=24.0.0 <25.0.0" }` e o `.npmrc` liga `engine-strict=true`. Com qualquer outra versão, o `npm ci` para com o erro `EBADENGINE` antes de instalar qualquer coisa.
+
+Clone o repositório e entre na pasta (igual em Bash e PowerShell):
+
+```bash
+git clone https://github.com/luskation/roles-catalog-api.git
+cd roles-catalog-api
+```
+
+## Instalação do Node.js
+
+O caminho recomendado é o [fnm](https://github.com/Schniz/fnm) (Fast Node Manager): ele lê o `.nvmrc` do projeto e instala a versão certa.
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+O script de instalação precisa de `curl` e `unzip`. Em Ubuntu/Debian:
+
+```bash
+sudo apt-get install -y curl unzip
+curl -fsSL https://fnm.vercel.app/install | bash
+```
+
+O script já adiciona a configuração do fnm ao `~/.bashrc` (ou `~/.zshrc`). **Feche e abra o terminal** para carregar.
+
+</details>
+
+<details>
+<summary><strong>macOS</strong></summary>
+
+Com o [Homebrew](https://brew.sh/):
+
+```bash
+brew install fnm
+```
+
+Adicione esta linha ao fim do `~/.zshrc` (shell padrão do macOS) e abra um terminal novo:
+
+```bash
+eval "$(fnm env --use-on-cd --shell zsh)"
+```
+
+Se você usa Bash, troque por `eval "$(fnm env --use-on-cd --shell bash)"` no `~/.bashrc`.
+
+</details>
+
+<details>
+<summary><strong>Windows (PowerShell)</strong></summary>
+
+1. Libere a execução de scripts para o seu usuário. Sem isso, o PowerShell recusa o perfil do fnm e o próprio `npm` (que no PowerShell roda como `npm.ps1`). Não precisa de administrador:
+
+   ```powershell
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+   ```
+
+2. Instale o fnm:
+
+   ```powershell
+   winget install Schniz.fnm
+   ```
+
+3. Feche e abra o PowerShell. Crie o arquivo de perfil, se ainda não existir, e abra para edição:
+
+   ```powershell
+   if (-not (Test-Path $profile)) { New-Item $profile -Force }
+   Invoke-Item $profile
+   ```
+
+4. Adicione esta linha ao fim do perfil, salve e abra um PowerShell novo:
+
+   ```powershell
+   fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+   ```
+
+</details>
+
+Com o fnm configurado, dentro da pasta do projeto (igual em Bash e PowerShell):
+
+```bash
+fnm install
+fnm use
+node -v
+```
+
+O `fnm install` e o `fnm use` sem argumento leem a versão do `.nvmrc`. O `node -v` deve mostrar `v24.x.x`. Com o `--use-on-cd`, o fnm troca de versão sozinho sempre que você entra na pasta.
+
+**Alternativa sem fnm:** baixe o instalador oficial em [nodejs.org/en/download](https://nodejs.org/en/download). A página destaca a versão LTS mais nova; escolha a **v24** na lista de versões. Depois confira com `node -v`.
+
+## MongoDB
+
+### Local (caminho principal)
+
+Instruções da [documentação oficial do MongoDB 9.0 Community](https://www.mongodb.com/docs/manual/administration/install-community/).
+
+<details>
+<summary><strong>Linux (Ubuntu 22.04 / 24.04 e Debian 12)</strong></summary>
+
+Fonte: [Install MongoDB Community on Linux](https://www.mongodb.com/docs/manual/administration/install-community-linux/).
+
+1. Importe a chave pública do repositório:
+
+   ```bash
+   sudo apt-get install -y gnupg curl
+   curl -fsSL https://pgp.mongodb.com/server-9.asc | \
+      sudo gpg -o /usr/share/keyrings/mongodb-server-9.gpg \
+      --dearmor
+   ```
+
+2. Adicione o repositório. Use **só a linha** da sua distribuição:
+
+   ```bash
+   # Ubuntu 24.04 (Noble)
+   echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-9.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/9.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-9.0.list
+
+   # Ubuntu 22.04 (Jammy)
+   echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-9.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/9.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-9.0.list
+
+   # Debian 12 (Bookworm)
+   echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-9.gpg ] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/9.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-9.0.list
+   ```
+
+3. Instale e inicie o serviço. O pacote `mongodb-org` já inclui o `mongosh`:
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y mongodb-org
+   sudo systemctl start mongod
+   sudo systemctl enable mongod
+   systemctl status mongod
+   ```
+
+</details>
+
+<details>
+<summary><strong>macOS (Homebrew)</strong></summary>
+
+Fonte: [Install MongoDB Community on macOS](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/). Requer macOS 15 ou mais novo.
+
+```bash
+xcode-select --install   # se ainda não tiver as Command Line Tools
+brew tap mongodb/brew
+brew update
+brew install mongodb-community@9.0
+brew services start mongodb-community@9.0
+brew services list
+```
+
+O `brew services list` deve mostrar `mongodb-community` como `started`. O `mongosh` vem junto.
+
+</details>
+
+<details>
+<summary><strong>Windows (instalador MSI)</strong></summary>
+
+Fonte: [Install MongoDB Community on Windows](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-windows/). Suporta Windows 11 e Windows Server 2022 (x86_64).
+
+1. No [MongoDB Download Center](https://www.mongodb.com/try/download/community), escolha a versão **9.0**, a plataforma **Windows** e o pacote **msi**. Baixe e execute.
+2. No assistente, escolha **Complete** e deixe marcado **Install MongoD as a Service** (usuário _Network Service_, o padrão). O MongoDB Compass é opcional.
+3. Ao terminar, o serviço `MongoDB` já está rodando. Se precisar iniciar à mão, num PowerShell como administrador:
+
+   ```powershell
+   net start MongoDB
+   ```
+
+4. O MSI **não** inclui o `mongosh`. Baixe o instalador em [MongoDB Shell Download](https://www.mongodb.com/try/download/shell) (plataforma _Windows 64-bit (10+) (MSI)_), instale e abra um PowerShell novo. Fonte: [Install mongosh](https://www.mongodb.com/docs/mongodb-shell/install/).
+
+</details>
+
+### MongoDB Atlas (alternativa)
+
+Se não quiser instalar o MongoDB, use um cluster gratuito no [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register):
+
+1. Crie a conta e um cluster **Free**.
+2. Crie um usuário de banco (_Database User_) com usuário e senha.
+3. Em **Database & Network Access → IP Access List**, clique em **Add IP Address** e depois em **Add Your Current IP Address**. Evite `0.0.0.0/0`: libera acesso de qualquer lugar.
+4. No cluster, clique em **Connect → Drivers** e copie a connection string. Ela tem este formato:
+
+   ```text
+   mongodb+srv://<db_username>:<db_password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+   ```
+
+5. Troque `<db_username>` e `<db_password>` pelos dados do passo 2 e use a string inteira no `MONGODB_URI` (veja [Configuração](#configuração)). Se a senha tiver caracteres como `@`, `:` ou `/`, codifique-os (ex.: `@` vira `%40`).
+
+Fonte: [Connect via drivers](https://www.mongodb.com/docs/atlas/driver-connection/) e [IP Access List](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
+
+### Verificar a conexão
+
+Igual em Bash e PowerShell:
+
+```bash
+mongosh --eval "db.runCommand({ ping: 1 })"
+```
+
+A resposta esperada é `{ ok: 1 }`. Para o Atlas, passe a connection string: `mongosh "<sua connection string>" --eval "db.runCommand({ ping: 1 })"`.
+
+## Configuração
+
+Copie o arquivo de exemplo:
+
+```bash
+cp .env.example .env              # Linux/macOS
+```
+
+```powershell
+Copy-Item .env.example .env       # Windows (PowerShell)
+```
+
+Os valores do exemplo já funcionam com o MongoDB local. Para o Atlas, troque só o `MONGODB_URI`.
+
+| Variável                    | Obrigatória | Padrão                          | Descrição                                                                                                          |
+| --------------------------- | ----------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                      | não         | `3000`                          | Porta HTTP da API.                                                                                                 |
+| `LOG_LEVEL`                 | não         | `info`                          | Nível de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`.                                      |
+| `CORS_ORIGINS`              | não         | vazio                           | Origens liberadas no CORS, separadas por vírgula (ex.: `https://app.example.com`). Vazio desliga o CORS.           |
+| `MONGODB_URI`               | **sim**     | —                               | Connection string, começando com `mongodb://` ou `mongodb+srv://`. No `.env.example`: `mongodb://localhost:27017`. |
+| `MONGODB_DB`                | **sim**     | —                               | Nome do banco. No `.env.example`: `roles`.                                                                         |
+| `OPEN_METEO_BASE_URL`       | não         | `https://api.open-meteo.com/v1` | URL da API do Open-Meteo. Reservada para a previsão (RN-07), ainda não usada.                                      |
+| `WEATHER_CACHE_TTL_SECONDS` | não         | `3600`                          | Validade do cache da previsão, em segundos. Reservada para a RN-07, ainda não usada.                               |
+| `DUPLICATE_RADIUS_METERS`   | não         | `100`                           | Raio da checagem de duplicidade, em metros. Reservada para a RN-03, ainda não usada.                               |
+
+Todas as variáveis são validadas no boot: se alguma estiver faltando ou inválida, a API não sobe e mostra quais são (veja [Solução de problemas](#solução-de-problemas)).
+
+## Como rodar
+
+Com o MongoDB rodando e o `.env` criado (igual em Bash e PowerShell):
+
+```bash
+npm ci
+npm run start:dev
+```
+
+A API sobe em **http://localhost:3000** (ou na porta do `PORT`) e reinicia sozinha a cada mudança no código.
+
+Para rodar o build de produção:
+
+```bash
+npm run build
+npm run start:prod
+```
+
+## Documentação da API
+
+Com a API rodando:
+
+| O quê                          | Onde                            |
+| ------------------------------ | ------------------------------- |
+| Swagger UI                     | http://localhost:3000/docs      |
+| Spec OpenAPI (JSON)            | http://localhost:3000/docs-json |
+| Spec versionada no repositório | [`openapi.json`](openapi.json)  |
+
+O `openapi.json` é gerado a partir do código (`npm run openapi:generate`) e o CI falha se ele estiver desatualizado.
+
+Todos os erros seguem o formato `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)). O campo `instance` é o mesmo valor do header `X-Request-Id`.
+
+### Exemplo: cadastrar um local
+
+**Bash**
+
+```bash
+curl -i -X POST http://localhost:3000/v1/locations \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Parque Ibirapuera","description":"Parque urbano com lagos, museus e ciclovia.","category":"park","environment":"urban","coordinates":{"lat":-23.5874,"lon":-46.6576}}'
+```
+
+**PowerShell**
+
+No PowerShell, `curl` é um alias do `Invoke-WebRequest`. Use o `Invoke-RestMethod`:
+
+```powershell
+$body = @{
+  name        = 'Parque Ibirapuera'
+  description = 'Parque urbano com lagos, museus e ciclovia.'
+  category    = 'park'
+  environment = 'urban'
+  coordinates = @{ lat = -23.5874; lon = -46.6576 }
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/v1/locations `
+  -ContentType 'application/json' -Body $body | ConvertTo-Json
+```
+
+**Resposta `201 Created`** (só os headers principais):
+
+```http
+HTTP/1.1 201 Created
+X-Request-Id: 3787e20b-a461-4b44-868d-da2558017c9d
+Location: /v1/locations/2965c045-1b59-4e16-a13f-4f817c54b46a
+Content-Type: application/json; charset=utf-8
+```
+
+```json
+{
+  "id": "2965c045-1b59-4e16-a13f-4f817c54b46a",
+  "name": "Parque Ibirapuera",
+  "description": "Parque urbano com lagos, museus e ciclovia.",
+  "category": "park",
+  "environment": "urban",
+  "coordinates": { "lat": -23.5874, "lon": -46.6576 },
+  "createdAt": "2026-11-20T00:08:52.430Z",
+  "updatedAt": "2026-11-20T00:08:52.430Z",
+  "lastEditedAt": null
+}
+```
+
+### Exemplo: categoria incompatível com o ambiente (422)
+
+Uma trilha (`trail`) só pode estar em ambiente `nature`.
+
+**Bash**
+
+```bash
+curl -i -X POST http://localhost:3000/v1/locations \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Trilha do Ibirapuera","description":"Trilha curta entre as arvores do parque.","category":"trail","environment":"urban","coordinates":{"lat":-23.5874,"lon":-46.6576}}'
+```
+
+**PowerShell**
+
+O `Invoke-RestMethod` lança exceção em respostas de erro; o corpo fica em `$_.ErrorDetails.Message`:
+
+```powershell
+$body = @{
+  name        = 'Trilha do Ibirapuera'
+  description = 'Trilha curta entre as arvores do parque.'
+  category    = 'trail'
+  environment = 'urban'
+  coordinates = @{ lat = -23.5874; lon = -46.6576 }
+} | ConvertTo-Json
+
+try {
+  Invoke-RestMethod -Method Post -Uri http://localhost:3000/v1/locations `
+    -ContentType 'application/json' -Body $body
+} catch {
+  $_.ErrorDetails.Message
+}
+```
+
+**Resposta `422 Unprocessable Entity`** (`Content-Type: application/problem+json`):
+
+```json
+{
+  "category": "trail",
+  "environment": "urban",
+  "allowedEnvironments": ["nature"],
+  "type": "https://github.com/luskation/roles-catalog-api/blob/main/docs/errors.md#incompatible-environment",
+  "title": "Incompatible environment",
+  "status": 422,
+  "detail": "A trail must be in a nature environment, not urban.",
+  "instance": "ca60638d-8503-4168-aa1d-d1c99c08dd5c"
+}
+```
+
+### Exemplo: campo obrigatório ausente (400)
+
+O mesmo cadastro, sem o campo `name`. Cada problema vem em `errors`, com um `pointer` (JSON Pointer) para o campo no body. Campos desconhecidos também são recusados, porque o body é validado em modo estrito.
+
+**Bash**
+
+```bash
+curl -i -X POST http://localhost:3000/v1/locations \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Parque urbano com lagos, museus e ciclovia.","category":"park","environment":"urban","coordinates":{"lat":-23.5874,"lon":-46.6576}}'
+```
+
+**PowerShell**
+
+```powershell
+$body = @{
+  description = 'Parque urbano com lagos, museus e ciclovia.'
+  category    = 'park'
+  environment = 'urban'
+  coordinates = @{ lat = -23.5874; lon = -46.6576 }
+} | ConvertTo-Json
+
+try {
+  Invoke-RestMethod -Method Post -Uri http://localhost:3000/v1/locations `
+    -ContentType 'application/json' -Body $body
+} catch {
+  $_.ErrorDetails.Message
+}
+```
+
+**Resposta `400 Bad Request`** (`Content-Type: application/problem+json`):
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request contains invalid fields.",
+  "errors": [{ "pointer": "/name", "detail": "is required" }],
+  "instance": "7bfa502e-1312-444a-9746-c9450074a095"
+}
+```
+
+## Testes e qualidade
+
+| Script                     | O que faz                                                                   |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `npm run lint`             | ESLint com as regras `strict-type-checked` do `typescript-eslint`.          |
+| `npm run format`           | Prettier: corrige a formatação dos arquivos.                                |
+| `npm run format:check`     | Prettier: só verifica; falha se algum arquivo estiver fora do padrão.       |
+| `npm run typecheck`        | Checagem de tipos do TypeScript (`tsc --noEmit`).                           |
+| `npm test`                 | Testes unitários e de integração (com `mongodb-memory-server`).             |
+| `npm run test:e2e`         | Testes end-to-end da API (Supertest + `mongodb-memory-server`).             |
+| `npm run test:cov`         | Testes unitários e de integração com relatório de cobertura em `coverage/`. |
+| `npm run build`            | Compila para `dist/`.                                                       |
+| `npm run openapi:generate` | Gera o `openapi.json` a partir do código. Não precisa de MongoDB.           |
+| `npm run openapi:check`    | Falha se o `openapi.json` versionado estiver desatualizado.                 |
+
+Os testes não usam o seu MongoDB: o `mongodb-memory-server` sobe um MongoDB temporário. Na primeira execução ele baixa o binário do MongoDB (cerca de 120 MB), então ela demora mais.
+
+O CI (GitHub Actions) roda lint, formatação, typecheck, testes com cobertura, build e `openapi:check` em todo pull request, além de checagens de segurança (Semgrep, Gitleaks e `npm audit`). Depois do merge na `main`, os mesmos checks rodam em Linux, Windows e macOS.
+
+## Arquitetura
+
+Monólito modular (um módulo NestJS por contexto) com arquitetura hexagonal dentro de cada módulo e DDD leve. A regra de dependência aponta sempre para dentro: `presentation → application → domain`. A camada `infrastructure` implementa os _ports_ (interfaces) definidos em `application`, e o `domain` é TypeScript puro, sem NestJS, MongoDB ou Zod.
+
+```mermaid
+flowchart LR
+  subgraph locations["Módulo locations"]
+    direction TB
+    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, port LocationRepository"]
+    LA --> LD["domain<br/>Location, Coordinates, LocationName"]
+    LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implementa .-> LA
+    LI --> LD
+  end
+
+  subgraph shared["shared"]
+    direction TB
+    SC["config<br/>validação do .env"]
+    SDB["database<br/>MongoClient"]
+    SH["http<br/>erros problem+json, request id"]
+    SD["domain<br/>port Clock, DomainError"]
+  end
+
+  subgraph weather["Módulo weather (planejado, RN-07)"]
+    W["port WeatherProvider<br/>adapter Open-Meteo"]
+  end
+
+  LI --> SDB
+  LA --> SD
+  LP --> SH
+  LA -.-> W
+
+  classDef planned stroke-dasharray: 5 5,color:#888
+  class weather,W planned
+```
+
+O módulo `weather` ainda não existe: ele vai fornecer a previsão por meio de um port, sem conhecer os locais.
+
+## Solução de problemas
+
+<details>
+<summary><code>npm error code EBADENGINE</code> no <code>npm ci</code></summary>
+
+```text
+npm error notsup Required: {"node":">=24.0.0 <25.0.0"}
+npm error notsup Actual:   {"npm":"10.9.9","node":"v22.23.5"}
+```
+
+O Node ativo não é o 24. Rode `fnm install` e `fnm use` na pasta do projeto (ou instale o Node 24) e confira com `node -v`.
+
+</details>
+
+<details>
+<summary><code>MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017</code></summary>
+
+O MongoDB não está rodando ou não está nessa porta. A API desiste depois de 5 segundos.
+
+- Linux: `sudo systemctl start mongod` e `systemctl status mongod`
+- macOS: `brew services start mongodb-community@9.0`
+- Windows: `net start MongoDB` (PowerShell como administrador)
+- Atlas: confira se o seu IP está na **IP Access List** e se usuário e senha no `MONGODB_URI` estão certos.
+
+</details>
+
+<details>
+<summary><code>Error: listen EADDRINUSE: address already in use :::3000</code></summary>
+
+Outro programa já usa a porta 3000. Mude o `PORT` no `.env` (ex.: `PORT=3001`) ou encerre o outro programa.
+
+</details>
+
+<details>
+<summary><code>Error: Invalid environment configuration</code></summary>
+
+```text
+Error: Invalid environment configuration:
+  - MONGODB_DB: is required
+  - MONGODB_URI: is required
+```
+
+Falta o `.env` ou alguma variável dele. Copie o `.env.example` (veja [Configuração](#configuração)). A mensagem lista cada variável com problema, sem mostrar o valor.
+
+</details>
+
+<details>
+<summary>PowerShell: <code>... cannot be loaded because running scripts is disabled on this system</code></summary>
+
+A política de execução do Windows bloqueia scripts, inclusive o `npm.ps1` e o perfil do fnm. Libere para o seu usuário e abra um PowerShell novo:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Fonte: [about_Execution_Policies](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies).
+
+</details>
+
+<details>
+<summary><code>npm run format:check</code> falha no Windows (fim de linha CRLF)</summary>
+
+O projeto usa fim de linha LF (`.gitattributes` e `.editorconfig`). Se o editor salvou algum arquivo com CRLF, o Prettier acusa diferença. Corrija com:
+
+```bash
+npm run format
+```
+
+Para evitar, configure o editor para LF (no VS Code, a extensão EditorConfig aplica isso sozinha).
+
+</details>
