@@ -9,8 +9,9 @@ export function enableApiVersioning(app: INestApplication): void {
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('Rolês API')
-    .setDescription('Catalog of nature-oriented locations, with weather forecasts from Open-Meteo.')
+    .setDescription('Catalog of nature-oriented locations.')
     .setVersion('1.0.0')
+    .addTag('locations', 'Nature-oriented locations in the catalog.')
     .build();
 
   return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));

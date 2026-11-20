@@ -1,7 +1,16 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
-import type { SchemaObject } from '@nestjs/swagger';
+import type { HeadersObject, SchemaObject } from '@nestjs/swagger';
 import { PROBLEM_JSON, statusTitle } from './problem-details';
+import { REQUEST_ID_HEADER } from './request-id';
+
+// O middleware de request id devolve este header em toda resposta, de sucesso ou de erro.
+export const REQUEST_ID_RESPONSE_HEADER: HeadersObject = {
+  [REQUEST_ID_HEADER]: {
+    description: 'Request id, also in error `instance`.',
+    schema: { type: 'string', format: 'uuid' },
+  },
+};
 
 const problemSchema: SchemaObject = {
   type: 'object',
@@ -41,6 +50,7 @@ export function ApiProblemResponse(
     ApiResponse({
       status,
       description,
+      headers: REQUEST_ID_RESPONSE_HEADER,
       content: {
         [PROBLEM_JSON.split(';')[0] ?? PROBLEM_JSON]: {
           schema: problemSchema,

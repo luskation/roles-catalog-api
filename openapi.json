@@ -22,7 +22,7 @@
               },
               "X-Request-Id": {
                 "description": "Request id, also in error `instance`.",
-                "schema": { "type": "string" }
+                "schema": { "type": "string", "format": "uuid" }
               }
             },
             "content": {
@@ -33,6 +33,12 @@
           },
           "400": {
             "description": "The request contains invalid fields.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -89,6 +95,12 @@
           },
           "413": {
             "description": "Request body must not exceed 10 KB.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -142,6 +154,12 @@
           },
           "415": {
             "description": "Content-Type must be application/json.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -195,6 +213,12 @@
           },
           "422": {
             "description": "A trail must be in a nature environment, not urban.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -251,6 +275,12 @@
           },
           "500": {
             "description": "An unexpected error occurred.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -310,11 +340,11 @@
   },
   "info": {
     "title": "Rolês API",
-    "description": "Catalog of nature-oriented locations, with weather forecasts from Open-Meteo.",
+    "description": "Catalog of nature-oriented locations.",
     "version": "1.0.0",
     "contact": {}
   },
-  "tags": [],
+  "tags": [{ "name": "locations", "description": "Nature-oriented locations in the catalog." }],
   "servers": [],
   "components": {
     "schemas": {
