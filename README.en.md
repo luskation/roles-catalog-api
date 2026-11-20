@@ -25,14 +25,14 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | Rule  | Description                   | Status         |
 | ----- | ----------------------------- | -------------- |
 | RN-01 | Create a location             | ✅ implemented |
-| RN-02 | Public reads (list and get)   | ⏳ planned     |
+| RN-02 | Public reads (list and get)   | ✅ implemented |
 | RN-03 | Reject duplicate locations    | ⏳ planned     |
 | RN-04 | Update a location             | ⏳ planned     |
 | RN-05 | Limit of one edit per day     | ⏳ planned     |
 | RN-06 | Delete a location             | ⏳ planned     |
 | RN-07 | Weather forecast (Open-Meteo) | ⏳ planned     |
 
-The API currently exposes only `POST /v1/locations`.
+The API currently exposes `POST /v1/locations`, `GET /v1/locations` and `GET /v1/locations/:id`.
 
 ## Stack
 
@@ -358,6 +358,77 @@ Content-Type: application/json; charset=utf-8
 }
 ```
 
+### Example: list and search locations
+
+The list is public and paginated (`page` starts at 1; `limit` defaults to 20, max 100), newest first. The `category`, `environment` and `q` filters combine; `q` matches part of the name, ignoring case, accents and punctuation.
+
+**Bash**
+
+```bash
+curl -i "http://localhost:3000/v1/locations?environment=nature&q=jaragua&limit=10"
+```
+
+**PowerShell**
+
+```powershell
+Invoke-RestMethod -Uri 'http://localhost:3000/v1/locations?environment=nature&q=jaragua&limit=10' |
+  ConvertTo-Json -Depth 5
+```
+
+**Response `200 OK`**:
+
+```json
+{
+  "data": [
+    {
+      "id": "d6682706-f9cd-4b6f-b8b2-4c419c639554",
+      "name": "Pico do Jaraguá",
+      "description": "Ponto mais alto da cidade de São Paulo, com trilhas.",
+      "category": "peak",
+      "environment": "nature",
+      "coordinates": { "lat": -23.4566, "lon": -46.7667 },
+      "createdAt": "2026-11-20T17:06:07.845Z",
+      "updatedAt": "2026-11-20T17:06:07.845Z",
+      "lastEditedAt": null
+    }
+  ],
+  "meta": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+}
+```
+
+A page past the last one answers `200` with an empty `data`. Values out of range answer `400`.
+
+### Example: get a location
+
+Replace the id with the `id` returned on creation.
+
+**Bash**
+
+```bash
+curl -i http://localhost:3000/v1/locations/573b18c9-e59d-4efa-8153-0f5cc13cbc56
+```
+
+**PowerShell**
+
+`Invoke-WebRequest` (not `Invoke-RestMethod`) gives access to the headers:
+
+```powershell
+$res = Invoke-WebRequest -Uri http://localhost:3000/v1/locations/573b18c9-e59d-4efa-8153-0f5cc13cbc56
+$res.Headers['ETag']
+$res.Content
+```
+
+**Response `200 OK`** (main headers only):
+
+```http
+HTTP/1.1 200 OK
+X-Request-Id: 5095c3ea-4a16-4b82-ad0c-067b89b31060
+ETag: "1"
+Content-Type: application/json; charset=utf-8
+```
+
+The body is the same as on creation. The `ETag` is the location's current version: updating and deleting will require it in the `If-Match` header. An id that is not a UUID answers `400`, and a UUID that does not exist answers `404`.
+
 ### Example: category incompatible with the environment (422)
 
 A trail (`trail`) can only be in a `nature` environment.
@@ -476,7 +547,7 @@ Modular monolith (one NestJS module per context) with hexagonal architecture ins
 flowchart LR
   subgraph locations["locations module"]
     direction TB
-    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, LocationRepository port"]
+    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation<br/>LocationRepository port"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implements .-> LA
     LI --> LD
