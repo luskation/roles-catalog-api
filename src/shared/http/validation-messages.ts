@@ -10,6 +10,12 @@ interface Bounds {
 }
 
 export const UNKNOWN_FIELD = 'Unknown field.';
+
+// Regras próprias que um schema pode declarar numa issue custom (`params: { rule }`). O schema só diz qual regra quebrou; o texto continua saindo daqui.
+export const NON_EMPTY_RULE = 'non-empty';
+const RULE_MESSAGES: Partial<Record<string, string>> = {
+  [NON_EMPTY_RULE]: 'must contain at least one field',
+};
 const REQUIRED = 'is required';
 const INVALID = 'is invalid';
 
@@ -71,6 +77,10 @@ export function describeIssue(issue: Issue, schema: z.ZodType): string {
     case 'too_small':
     case 'too_big':
       return describeSize(issue, schemaBounds(schema, issue));
+    case 'custom': {
+      const rule: unknown = issue.params?.rule;
+      return (typeof rule === 'string' ? RULE_MESSAGES[rule] : undefined) ?? INVALID;
+    }
     case 'invalid_format': {
       const format = FORMAT_NAMES[issue.format];
       return format ? `must be a valid ${format}` : INVALID;
@@ -96,8 +106,7 @@ function describeSize(issue: SizeIssue, bounds: Bounds): string {
     return `${must} exactly ${amount(limit)}`;
   }
 
-  // A issue só traz o limite que foi violado; o outro vem do schema. Com limite exclusivo,
-  // "between" seria enganoso, então só o lado violado é descrito.
+  // A issue só traz o limite que foi violado; o outro vem do schema. Com limite exclusivo, "between" seria enganoso, então só o lado violado é descrito.
   const min = tooSmall ? limit : bounds.min;
   const max = tooSmall ? bounds.max : limit;
   if (issue.inclusive !== false && min !== undefined && max !== undefined) {
@@ -115,8 +124,7 @@ function describeSize(issue: SizeIssue, bounds: Bounds): string {
 
 const jsonSchemas = new WeakMap<z.ZodType, JsonSchema | null>();
 
-// Lê os limites pelo JSON Schema (API pública do Zod), que reúne os checks (.min/.max) e a meta
-// (minLength/maxLength declarados pelos campos que contam grafemas).
+// Lê os limites pelo JSON Schema (API pública do Zod), que reúne os checks (.min/.max) e a meta (minLength/maxLength declarados pelos campos que contam grafemas).
 function schemaBounds(schema: z.ZodType, issue: SizeIssue): Bounds {
   const node = nodeAt(jsonSchemaOf(schema), issue.path);
   if (!node) {

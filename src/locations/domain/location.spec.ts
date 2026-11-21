@@ -201,4 +201,104 @@ describe('Location', () => {
       expect(location.version).toBe(3);
     });
   });
+
+  describe('update', () => {
+    const LATER = new Date('2026-11-20T18:30:00.000Z');
+    const original = (): Location => Location.create(validProps(), NOW);
+
+    it('applies the changes as a new edit: version + 1 and both dates set to now', () => {
+      const location = original();
+
+      const updated = location.update(
+        { description: 'Parque com lagos, museus e muita sombra.' },
+        LATER,
+      );
+
+      expect(updated).not.toBe(location);
+      expect(updated.description).toBe('Parque com lagos, museus e muita sombra.');
+      expect(updated.version).toBe(2);
+      expect(updated.updatedAt).toEqual(LATER);
+      expect(updated.lastEditedAt).toEqual(LATER);
+    });
+
+    it('keeps id, createdAt and the fields that did not change', () => {
+      const location = original();
+
+      const updated = location.update({ name: 'Parque do Ibirapuera' }, LATER);
+
+      expect(updated).toMatchObject({
+        id: location.id,
+        createdAt: location.createdAt,
+        description: location.description,
+        category: location.category,
+        environment: location.environment,
+        coordinates: location.coordinates,
+      });
+      expect(updated.name.value).toBe('Parque do Ibirapuera');
+    });
+
+    it('leaves the original untouched', () => {
+      const location = original();
+
+      location.update({ name: 'Parque do Ibirapuera' }, LATER);
+
+      expect(location.name.value).toBe('Parque Ibirapuera');
+      expect(location.version).toBe(1);
+      expect(location.lastEditedAt).toBeNull();
+    });
+
+    it.each([
+      ['no fields', {}],
+      ['the same values', validProps()],
+      ['a name that normalizes to the same value', { name: '  Parque   Ibirapuera ' }],
+      [
+        'a description that trims to the same value',
+        { description: ' Maior parque urbano de São Paulo, com lagos e ciclovia.  ' },
+      ],
+      ['equal coordinates', { coordinates: { lat: -23.5874, lon: -46.6576 } }],
+    ])('returns the same instance, as no edit, when given %s', (_, changes) => {
+      const location = original();
+
+      expect(location.update(changes, LATER)).toBe(location);
+    });
+
+    it('treats a change of letter case in the name as a real edit', () => {
+      const location = original();
+
+      expect(location.update({ name: 'PARQUE IBIRAPUERA' }, LATER).version).toBe(2);
+    });
+
+    it('revalidates the changed fields as on creation', () => {
+      const location = original();
+
+      expect(() => location.update({ name: 'ab' }, LATER)).toThrow(InvalidLocationNameError);
+      expect(() => location.update({ description: 'curta' }, LATER)).toThrow(
+        InvalidDescriptionError,
+      );
+      expect(() => location.update({ coordinates: { lat: 91, lon: 0 } }, LATER)).toThrow(
+        InvalidCoordinatesError,
+      );
+    });
+
+    it('checks category and environment as the final pair', () => {
+      const location = original();
+
+      // park/urban para trail exige nature.
+      expect(() => location.update({ category: 'trail' }, LATER)).toThrow(
+        IncompatibleEnvironmentError,
+      );
+      expect(location.update({ category: 'trail', environment: 'nature' }, LATER)).toMatchObject({
+        category: 'trail',
+        environment: 'nature',
+      });
+    });
+
+    it('rejects an invalid value even when other fields are fine', () => {
+      const location = original();
+
+      expect(() =>
+        location.update({ description: 'Nova descrição válida.', name: '' }, LATER),
+      ).toThrow(InvalidLocationNameError);
+    });
+  });
 });

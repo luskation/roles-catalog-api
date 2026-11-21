@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { describeIssue } from './validation-messages';
+import { describeIssue, NON_EMPTY_RULE } from './validation-messages';
 
 // Mesmo parse do ZodValidationPipe: com reportInput, um campo ausente chega com input undefined.
 function messageFor(schema: z.ZodType, value: unknown): string {
@@ -161,6 +161,29 @@ describe('describeIssue', () => {
   describe('unknown field', () => {
     it('keeps the existing message', () => {
       expect(messageFor(field(z.string()), { field: 'ok', role: 'admin' })).toBe('Unknown field.');
+    });
+  });
+
+  describe('non-empty object', () => {
+    const nonEmpty = z
+      .object({ name: z.string().optional() })
+      .strict()
+      .superRefine((value, ctx) => {
+        if (Object.keys(value).length === 0) {
+          ctx.addIssue({ code: 'custom', params: { rule: NON_EMPTY_RULE }, input: value });
+        }
+      });
+
+    it('reports an object without fields with a stable message', () => {
+      expect(messageFor(nonEmpty, {})).toBe('must contain at least one field');
+    });
+
+    it('ignores the rule name of other custom issues', () => {
+      const other = z.string().superRefine((value, ctx) => {
+        ctx.addIssue({ code: 'custom', params: { rule: 'something-else' }, input: value });
+      });
+
+      expect(messageFor(field(other), { field: 'x' })).toBe('is invalid');
     });
   });
 

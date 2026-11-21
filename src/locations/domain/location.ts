@@ -27,6 +27,18 @@ export class LocationNotFoundError extends DomainError {
   }
 }
 
+// O cliente editou a partir de uma versão que não é mais a atual (If-Match desatualizado, ou
+// outra edição salva entre a leitura e a escrita). Ele precisa ler de novo antes de editar.
+export class StaleLocationVersionError extends DomainError {
+  readonly code = 'stale-location-version';
+
+  constructor(id: string) {
+    super(
+      `Location ${id} has changed since it was read. Get it again and retry with the new ETag.`,
+    );
+  }
+}
+
 export interface CreateLocationProps {
   name: string;
   description: string;
@@ -34,6 +46,9 @@ export interface CreateLocationProps {
   environment: Environment;
   coordinates: { lat: number; lon: number };
 }
+
+// Campos que o cliente pode mudar numa edição (RN-04). Ausente = não muda. O id nunca muda.
+export type LocationChanges = Partial<CreateLocationProps>;
 
 // Como o local fica guardado no banco. O mapper usa isso para montar o Location de volta.
 export interface LocationSnapshot extends CreateLocationProps {
@@ -121,6 +136,44 @@ export class Location {
       ...snapshot,
       name: LocationName.restore(snapshot.name),
       coordinates: Coordinates.restore(snapshot.coordinates),
+    });
+  }
+
+  update(changes: LocationChanges, now: Date): Location {
+    const name = changes.name === undefined ? this.name : LocationName.create(changes.name);
+    const description =
+      changes.description === undefined ? this.description : validDescription(changes.description);
+    const category = changes.category ?? this.category;
+    const environment = changes.environment ?? this.environment;
+    const coordinates =
+      changes.coordinates === undefined
+        ? this.coordinates
+        : Coordinates.create(changes.coordinates);
+
+    assertCompatible(category, environment);
+
+    const changed =
+      name.value !== this.name.value ||
+      description !== this.description ||
+      category !== this.category ||
+      environment !== this.environment ||
+      !coordinates.equals(this.coordinates);
+
+    if (!changed) {
+      return this;
+    }
+
+    return new Location({
+      id: this.id,
+      name,
+      description,
+      category,
+      environment,
+      coordinates,
+      createdAt: this.createdAt,
+      updatedAt: new Date(now),
+      lastEditedAt: new Date(now),
+      version: this.version + 1,
     });
   }
 }

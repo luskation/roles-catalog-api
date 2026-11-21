@@ -25,14 +25,14 @@ export interface LocationPage {
 export abstract class LocationRepository {
   abstract insert(location: Location): Promise<void>;
 
+  abstract update(location: Location, expectedVersion: number): Promise<boolean>;
+
   abstract findById(id: string): Promise<Location | null>;
 
   // Ordem fixa: createdAt desc e, no empate, id desc. Sem isso, locais criados no mesmo
   // instante poderiam trocar de página entre uma requisição e outra.
   abstract findPage(filter: LocationFilter, page: PageRequest): Promise<LocationPage>;
 
-  // Candidatos a duplicado (RN-03): locais da categoria a até `radiusMeters` do ponto.
-  // Pode trazer alguns a mais perto do limite; quem decide o raio exato é o domínio (findDuplicate).
   abstract findNearby(
     category: Category,
     coordinates: Coordinates,
