@@ -3,6 +3,7 @@ import { InMemoryLocationRepository } from '../../../test/support/in-memory-loca
 import { KeyedLock } from '../../shared/concurrency/keyed-lock';
 import { IncompatibleEnvironmentError } from '../domain/category';
 import { DuplicateLocationError } from '../domain/duplicate-detection';
+import { DailyEditLimitError } from '../domain/edit-limit';
 import {
   type CreateLocationProps,
   Location,
@@ -112,6 +113,17 @@ describe('UpdateLocation', () => {
 
       await expect(update({ name: '  Parque   Ibirapuera ' })).resolves.toBe(location);
       expect(save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('daily edit limit (RN-05)', () => {
+    it('rejects a second edit on the same day without saving', async () => {
+      const first = await update({ name: 'Parque do Ibirapuera' });
+
+      await expect(
+        update({ description: 'Parque com lagos, museus e muita sombra.' }, [2]),
+      ).rejects.toThrow(DailyEditLimitError);
+      expect(repository.saved).toEqual([first]);
     });
   });
 
