@@ -1,5 +1,10 @@
 import type { Category } from './category';
-import { findDuplicate, isSimilarName, NAME_SIMILARITY_THRESHOLD } from './duplicate-detection';
+import {
+  affectsDuplicateCheck,
+  findDuplicate,
+  isSimilarName,
+  NAME_SIMILARITY_THRESHOLD,
+} from './duplicate-detection';
 import { type CreateLocationProps, Location } from './location';
 import { LocationName } from './location-name';
 
@@ -142,5 +147,35 @@ describe('findDuplicate', () => {
 
   it('never matches the location with itself', () => {
     expect(findDuplicate(candidate, [candidate], 100)).toBeNull();
+  });
+});
+
+describe('affectsDuplicateCheck', () => {
+  const now = new Date('2026-11-19T15:00:00.000Z');
+  const later = new Date('2026-11-20T15:00:00.000Z');
+  const location = Location.create(
+    {
+      name: 'Lago do Ibirapuera',
+      description: 'Lago no meio do parque, cercado de árvores.',
+      category: 'lake',
+      environment: 'urban',
+      coordinates: { lat: -23.5874, lon: -46.6576 },
+    },
+    now,
+  );
+
+  it.each([
+    ['the name', { name: 'Lago Ibirapuera' }],
+    ['the category', { category: 'viewpoint' as const }],
+    ['the coordinates', { coordinates: { lat: -23.5875, lon: -46.6576 } }],
+  ])('is true when %s changes', (_, changes) => {
+    expect(affectsDuplicateCheck(location, location.update(changes, later))).toBe(true);
+  });
+
+  it.each([
+    ['the description', { description: 'Lago no meio do parque, com pedalinhos.' }],
+    ['the environment', { environment: 'nature' as const }],
+  ])('is false when only %s changes', (_, changes) => {
+    expect(affectsDuplicateCheck(location, location.update(changes, later))).toBe(false);
   });
 });
