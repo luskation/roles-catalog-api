@@ -27,12 +27,12 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | RN-01 | Create a location             | ✅ implemented |
 | RN-02 | Public reads (list and get)   | ✅ implemented |
 | RN-03 | Reject duplicate locations    | ✅ implemented |
-| RN-04 | Update a location             | ⏳ planned     |
+| RN-04 | Update a location             | ✅ implemented |
 | RN-05 | Limit of one edit per day     | ⏳ planned     |
 | RN-06 | Delete a location             | ⏳ planned     |
 | RN-07 | Weather forecast (Open-Meteo) | ⏳ planned     |
 
-The API currently exposes `POST /v1/locations`, `GET /v1/locations` and `GET /v1/locations/:id`.
+The API currently exposes `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id` and `PATCH /v1/locations/:id`.
 
 ## Stack
 
@@ -427,7 +427,72 @@ ETag: "1"
 Content-Type: application/json; charset=utf-8
 ```
 
-The body is the same as on creation. The `ETag` is the location's current version: updating and deleting will require it in the `If-Match` header. An id that is not a UUID answers `400`, and a UUID that does not exist answers `404`.
+The body is the same as on creation. The `ETag` is the location's current version: updating requires it in the `If-Match` header (and deleting will). An id that is not a UUID answers `400`, and a UUID that does not exist answers `404`.
+
+### Example: update a location
+
+Updates are partial: send only the fields that change. Every field except `id` can change, with the same rules as on creation. The `If-Match` header is required and carries the `ETag` from the last read; it guarantees nobody edited the location in the meantime. Replace the id with your location's.
+
+**Bash**
+
+```bash
+curl -i -X PATCH http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef \
+  -H "Content-Type: application/json" \
+  -H 'If-Match: "1"' \
+  -d '{"description":"Parque urbano com lagos, museus, ciclovia e muita sombra."}'
+```
+
+**PowerShell**
+
+```powershell
+$body = @{ description = 'Parque urbano com lagos, museus, ciclovia e muita sombra.' } | ConvertTo-Json
+
+$res = Invoke-WebRequest -Method Patch -Uri http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef `
+  -ContentType 'application/json' -Headers @{ 'If-Match' = '"1"' } -Body $body
+$res.Headers['ETag']
+$res.Content
+```
+
+**Response `200 OK`** (main headers only):
+
+```http
+HTTP/1.1 200 OK
+ETag: "2"
+Content-Type: application/json; charset=utf-8
+```
+
+```json
+{
+  "id": "6f251da4-9c02-4d60-809d-db891c362cef",
+  "name": "Parque Ibirapuera",
+  "description": "Parque urbano com lagos, museus, ciclovia e muita sombra.",
+  "category": "park",
+  "environment": "urban",
+  "coordinates": { "lat": -23.5874, "lon": -46.6576 },
+  "createdAt": "2026-11-21T15:15:10.081Z",
+  "updatedAt": "2026-11-21T15:15:10.127Z",
+  "lastEditedAt": "2026-11-21T15:15:10.127Z"
+}
+```
+
+The `ETag` is now `"2"`: the next update must use it. Repeating the request above with `If-Match: "1"` answers `412`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Precondition Failed",
+  "status": 412,
+  "detail": "Location 6f251da4-9c02-4d60-809d-db891c362cef has changed since it was read. Get it again and retry with the new ETag.",
+  "instance": "e5c24fff-63f2-4997-9956-e177ad7ee01f"
+}
+```
+
+Other cases:
+
+- without `If-Match`: `428`;
+- empty body (`{}`): `400`;
+- an update that changes nothing (e.g. the same name): `200` with the same `ETag`, not counted as an edit;
+- when the name, category or coordinates change, the duplicate check runs again: `409` if it becomes a duplicate of another location.
 
 ### Example: category incompatible with the environment (422)
 
@@ -594,7 +659,7 @@ Modular monolith (one NestJS module per context) with hexagonal architecture ins
 flowchart LR
   subgraph locations["locations module"]
     direction TB
-    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation<br/>LocationRepository port"]
+    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation<br/>LocationRepository port"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implements .-> LA
     LI --> LD
