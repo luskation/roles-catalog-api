@@ -20,6 +20,8 @@ export const domainErrorMappings: DomainErrorMappings = {
   // Só o domínio conhece a tabela categoria × ambiente, por isso este é 422 e não 400.
   'incompatible-environment': { status: 422, title: 'Incompatible environment' },
   'duplicate-location': { status: 409, title: 'Duplicate location' },
+  // RN-05: o pedido está certo, mas conflita com o estado atual do local até o dia virar.
+  'daily-edit-limit-reached': { status: 409, title: 'Daily edit limit reached' },
   'location-not-found': { status: 404, title: 'Not Found', generic: true },
   // Controle otimista (RN-04): é a resposta HTTP padrão para If-Match desatualizado.
   'stale-location-version': { status: 412, title: 'Precondition Failed', generic: true },

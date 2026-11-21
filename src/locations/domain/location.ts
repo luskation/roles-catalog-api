@@ -3,6 +3,7 @@ import { DomainError } from '../../shared/domain/domain-error';
 import { characterCount } from './character-count';
 import { assertCompatible, type Category, type Environment } from './category';
 import { Coordinates } from './coordinates';
+import { DailyEditLimitError, nextEditAllowedAt } from './edit-limit';
 import { LocationName } from './location-name';
 
 export const DESCRIPTION_MIN_LENGTH = 10;
@@ -159,8 +160,17 @@ export class Location {
       environment !== this.environment ||
       !coordinates.equals(this.coordinates);
 
+    // Edição sem mudança não conta para o limite diário, por isso a checagem vem depois.
     if (!changed) {
       return this;
+    }
+
+    if (this.lastEditedAt !== null) {
+      const nextEdit = nextEditAllowedAt(this.lastEditedAt);
+
+      if (now.getTime() < nextEdit.getTime()) {
+        throw new DailyEditLimitError(this.id, nextEdit);
+      }
     }
 
     return new Location({
