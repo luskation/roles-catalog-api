@@ -3,7 +3,7 @@
   "paths": {
     "/v1/locations": {
       "post": {
-        "description": "Registers a nature-oriented location. It is available right away, with no moderation. The environment must be allowed for the category (e.g. a trail is always nature).",
+        "description": "Registers a nature-oriented location. It is available right away, with no moderation. The environment must be allowed for the category (e.g. a trail is always nature). It is rejected as a duplicate if a location of the same category with a similar name exists within `DUPLICATE_RADIUS_METERS` (100 m by default); see docs/duplicate-detection.md.",
         "operationId": "createLocation",
         "parameters": [],
         "requestBody": {
@@ -94,6 +94,67 @@
                       "min": 10
                     }
                   ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A similar location of the same category already exists 40 m away.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "https://github.com/luskation/roles-catalog-api/blob/main/docs/errors.md#duplicate-location",
+                  "title": "Duplicate location",
+                  "status": 409,
+                  "detail": "A similar location of the same category already exists 40 m away.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "conflictingLocationId": "9a7c1d2e-4b5f-4c3a-8d6e-7f8a9b0c1d2e",
+                  "distanceMeters": 40
                 }
               }
             }

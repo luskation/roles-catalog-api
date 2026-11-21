@@ -26,7 +26,7 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | ----- | ----------------------------- | -------------- |
 | RN-01 | Create a location             | ✅ implemented |
 | RN-02 | Public reads (list and get)   | ✅ implemented |
-| RN-03 | Reject duplicate locations    | ⏳ planned     |
+| RN-03 | Reject duplicate locations    | ✅ implemented |
 | RN-04 | Update a location             | ⏳ planned     |
 | RN-05 | Limit of one edit per day     | ⏳ planned     |
 | RN-06 | Delete a location             | ⏳ planned     |
@@ -272,7 +272,7 @@ The example values already work with a local MongoDB. For Atlas, change only `MO
 | `MONGODB_DB`                | **yes**  | —                               | Database name. In `.env.example`: `roles`.                                                                         |
 | `OPEN_METEO_BASE_URL`       | no       | `https://api.open-meteo.com/v1` | Open-Meteo API URL. Reserved for the forecast (RN-07), not used yet.                                               |
 | `WEATHER_CACHE_TTL_SECONDS` | no       | `3600`                          | Forecast cache lifetime, in seconds. Reserved for RN-07, not used yet.                                             |
-| `DUPLICATE_RADIUS_METERS`   | no       | `100`                           | Radius of the duplicate check, in meters. Reserved for RN-03, not used yet.                                        |
+| `DUPLICATE_RADIUS_METERS`   | no       | `100`                           | Radius of the duplicate check (RN-03), in meters.                                                                  |
 
 All variables are validated at boot: if any is missing or invalid, the API does not start and lists which ones (see [Troubleshooting](#troubleshooting)).
 
@@ -476,6 +476,53 @@ try {
   "instance": "ca60638d-8503-4168-aa1d-d1c99c08dd5c"
 }
 ```
+
+### Example: duplicate location (409)
+
+With Parque Ibirapuera already registered, a park with a similar name about 45 m away is rejected. The "similar name" criterion is in [`docs/duplicate-detection.md`](docs/duplicate-detection.md).
+
+**Bash**
+
+```bash
+curl -i -X POST http://localhost:3000/v1/locations \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Parque do Ibirapuera","description":"O mesmo parque, cadastrado de novo por outra pessoa.","category":"park","environment":"urban","coordinates":{"lat":-23.5870,"lon":-46.6576}}'
+```
+
+**PowerShell**
+
+```powershell
+$body = @{
+  name        = 'Parque do Ibirapuera'
+  description = 'O mesmo parque, cadastrado de novo por outra pessoa.'
+  category    = 'park'
+  environment = 'urban'
+  coordinates = @{ lat = -23.5870; lon = -46.6576 }
+} | ConvertTo-Json
+
+try {
+  Invoke-RestMethod -Method Post -Uri http://localhost:3000/v1/locations `
+    -ContentType 'application/json' -Body $body
+} catch {
+  $_.ErrorDetails.Message
+}
+```
+
+**Response `409 Conflict`** (`Content-Type: application/problem+json`):
+
+```json
+{
+  "conflictingLocationId": "1e831ba4-7d70-446f-9e0b-f8e416525c33",
+  "distanceMeters": 44.5,
+  "type": "https://github.com/luskation/roles-catalog-api/blob/main/docs/errors.md#duplicate-location",
+  "title": "Duplicate location",
+  "status": 409,
+  "detail": "A similar location of the same category already exists 44.5 m away.",
+  "instance": "ad30764d-4507-4260-b636-24634b193dba"
+}
+```
+
+`conflictingLocationId` is the location that already exists.
 
 ### Example: missing required field (400)
 
