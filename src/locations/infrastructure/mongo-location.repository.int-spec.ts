@@ -94,6 +94,48 @@ describe('MongoLocationRepository', () => {
     expect(nearby[0]).toMatchObject({ version: 1, lastEditedAt: null });
   });
 
+  describe('update', () => {
+    const later = new Date('2026-11-20T15:00:00.000Z');
+
+    it('replaces the location when the stored version is the expected one', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+      const updated = location.update({ name: 'Parque do Ibirapuera' }, later);
+
+      await expect(repository.update(updated, location.version)).resolves.toBe(true);
+      await expect(repository.findById(location.id)).resolves.toEqual(updated);
+    });
+
+    it('keeps the normalized name in sync with the new name', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+
+      await repository.update(location.update({ name: 'Parque Villa-Lobos' }, later), 1);
+
+      const document = await db
+        .collection<LocationDocument>(LOCATIONS_COLLECTION)
+        .findOne({ _id: location.id });
+      expect(document).toMatchObject({ nameNormalized: 'parque villa lobos', version: 2 });
+    });
+
+    it('writes nothing when another edit changed the version first', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+      const first = location.update({ name: 'Parque do Ibirapuera' }, later);
+      const second = location.update({ name: 'Parque Ibirapuera Novo' }, later);
+      await repository.update(first, location.version);
+
+      await expect(repository.update(second, location.version)).resolves.toBe(false);
+      await expect(repository.findById(location.id)).resolves.toEqual(first);
+    });
+
+    it('writes nothing when the location no longer exists', async () => {
+      const location = Location.create(park, new Date('2026-11-19T15:00:00.000Z'));
+
+      await expect(
+        repository.update(location.update({ name: 'Parque do Ibirapuera' }, later), 1),
+      ).resolves.toBe(false);
+      await expect(repository.findById(location.id)).resolves.toBeNull();
+    });
+  });
+
   describe('findById', () => {
     it('rebuilds the stored location', async () => {
       const location = await save(park, '2026-11-19T15:00:00.000Z');
