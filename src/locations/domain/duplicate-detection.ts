@@ -117,3 +117,12 @@ export function findDuplicate(
 
   return nearest;
 }
+
+// A edição só precisa checar duplicidade de novo se mudou algo que entra no critério: nome, categoria ou coordenada. Descrição e ambiente não mudam quem é o lugar.
+export function affectsDuplicateCheck(before: Location, after: Location): boolean {
+  return (
+    after.name.value !== before.name.value ||
+    after.category !== before.category ||
+    !after.coordinates.equals(before.coordinates)
+  );
+}
