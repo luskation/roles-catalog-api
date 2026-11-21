@@ -28,7 +28,7 @@ API REST de um catálogo de locais com pegada de natureza, da trilha ao parque d
 | RN-02 | Leitura pública (listagem e consulta) | ✅ implementada |
 | RN-03 | Recusa de locais duplicados           | ✅ implementada |
 | RN-04 | Edição de local                       | ✅ implementada |
-| RN-05 | Limite de uma edição por dia          | ⏳ planejada    |
+| RN-05 | Limite de uma edição por dia          | ✅ implementada |
 | RN-06 | Exclusão de local                     | ⏳ planejada    |
 | RN-07 | Previsão do tempo (Open-Meteo)        | ⏳ planejada    |
 
@@ -492,7 +492,10 @@ Outros casos:
 - sem o `If-Match`: `428`;
 - body vazio (`{}`): `400`;
 - edição que não muda nada (ex.: o mesmo nome): `200` com o mesmo `ETag`, sem contar como edição;
-- se mudar nome, categoria ou coordenada, a duplicidade é checada de novo: `409` se virar duplicado de outro local.
+- se mudar nome, categoria ou coordenada, a duplicidade é checada de novo: `409` se virar duplicado de outro local;
+- segunda edição no mesmo dia: `409` com `nextEditAllowedAt`, o instante (em UTC) em que a próxima edição é aceita.
+
+O limite é de **uma edição por dia no fuso `America/Sao_Paulo`**: o dia vira à meia-noite de São Paulo (03:00 UTC), seja qual for o fuso do cliente ou do servidor. As datas continuam em UTC no banco e na API. A decisão e os casos de borda estão em [`docs/edit-limit.md`](docs/edit-limit.md).
 
 ### Exemplo: categoria incompatível com o ambiente (422)
 
