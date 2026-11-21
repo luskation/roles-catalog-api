@@ -1,5 +1,24 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Query, Res } from '@nestjs/common';
-import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpException,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiBody,
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   ApiProblemResponse,
@@ -9,7 +28,9 @@ import { problemTypeFor } from '../../shared/http/problem-details';
 import { CreateLocation } from '../application/create-location.use-case';
 import { GetLocation } from '../application/get-location.use-case';
 import { ListLocations } from '../application/list-locations.use-case';
+import { UpdateLocation } from '../application/update-location.use-case';
 import { CreateLocationDto } from './create-location.dto';
+import { parseIfMatch } from './if-match';
 import { ListLocationsQueryDto } from './list-locations.dto';
 import { LocationIdParamsDto } from './location-id.params';
 import {
@@ -21,6 +42,11 @@ import {
   toLocationListResponse,
   toLocationResponse,
 } from './location.response';
+import { UpdateLocationDto } from './update-location.dto';
+
+const EXAMPLE_ID = '3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f';
+const IF_MATCH_REQUIRED =
+  'The If-Match header is required. Send the ETag from the last read of this location.';
 
 @ApiTags('locations')
 @Controller('locations')
@@ -29,6 +55,7 @@ export class LocationsController {
     private readonly createLocation: CreateLocation,
     private readonly listLocations: ListLocations,
     private readonly getLocation: GetLocation,
+    private readonly updateLocation: UpdateLocation,
   ) {}
 
   @Post()
@@ -140,6 +167,85 @@ export class LocationsController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<LocationResponse> {
     const location = await this.getLocation.execute(id);
+
+    response.setHeader('ETag', locationETag(location));
+    return toLocationResponse(location);
+  }
+
+  @Patch(':id')
+  @ApiOperation({
+    operationId: 'updateLocation',
+    summary: 'Update a location',
+    description:
+      'Partial update: send only the fields to change; every field except `id` can change, ' +
+      'with the same rules as on creation. Requires `If-Match` with the `ETag` from the last read. ' +
+      'The duplicate check runs again when the name, category or coordinates change. ' +
+      'An update that changes nothing answers 200 with the location as it is.',
+  })
+  @ApiHeader({
+    name: 'If-Match',
+    required: true,
+    description: 'The `ETag` from the last read of this location, e.g. `"1"`.',
+    schema: { type: 'string', example: '"1"' },
+  })
+  @ApiBody({ type: UpdateLocationDto })
+  @ApiOkResponse({
+    description: 'Location updated, or unchanged when the update changed nothing.',
+    type: LocationResponseDto,
+    headers: {
+      ETag: { description: 'New version of the location.', schema: { type: 'string' } },
+      ...REQUEST_ID_RESPONSE_HEADER,
+    },
+  })
+  @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
+    errors: [{ pointer: '', detail: 'must contain at least one field' }],
+  })
+  @ApiProblemResponse(HttpStatus.NOT_FOUND, `Location ${EXAMPLE_ID} was not found.`)
+  @ApiProblemResponse(
+    HttpStatus.CONFLICT,
+    'A similar location of the same category already exists 40 m away.',
+    {
+      type: problemTypeFor('duplicate-location'),
+      title: 'Duplicate location',
+      conflictingLocationId: '9a7c1d2e-4b5f-4c3a-8d6e-7f8a9b0c1d2e',
+      distanceMeters: 40,
+    },
+  )
+  @ApiProblemResponse(
+    HttpStatus.PRECONDITION_FAILED,
+    `Location ${EXAMPLE_ID} has changed since it was read. Get it again and retry with the new ETag.`,
+  )
+  @ApiProblemResponse(HttpStatus.PAYLOAD_TOO_LARGE, 'Request body must not exceed 10 KB.')
+  @ApiProblemResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'Content-Type must be application/json.')
+  @ApiProblemResponse(
+    HttpStatus.UNPROCESSABLE_ENTITY,
+    'A trail must be in a nature environment, not urban.',
+    {
+      type: problemTypeFor('incompatible-environment'),
+      title: 'Incompatible environment',
+      category: 'trail',
+      environment: 'urban',
+      allowedEnvironments: ['nature'],
+    },
+  )
+  @ApiProblemResponse(HttpStatus.PRECONDITION_REQUIRED, IF_MATCH_REQUIRED)
+  @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
+  async update(
+    @Param() { id }: LocationIdParamsDto,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body() changes: UpdateLocationDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LocationResponse> {
+    // Sem If-Match o servidor não tem como saber em cima de qual versão o cliente editou.
+    if (ifMatch === undefined) {
+      throw new HttpException(IF_MATCH_REQUIRED, HttpStatus.PRECONDITION_REQUIRED);
+    }
+
+    const location = await this.updateLocation.execute({
+      id,
+      expectedVersions: parseIfMatch(ifMatch),
+      changes,
+    });
 
     response.setHeader('ETag', locationETag(location));
     return toLocationResponse(location);
