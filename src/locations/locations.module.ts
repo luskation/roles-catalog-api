@@ -3,10 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { KeyedLock } from '../shared/concurrency/keyed-lock';
 import type { Env } from '../shared/config/env.schema';
 import { Clock, SystemClock } from '../shared/domain/clock';
-import { CreateLocation, DUPLICATE_RADIUS_METERS } from './application/create-location.use-case';
+import { CreateLocation } from './application/create-location.use-case';
+import { DUPLICATE_RADIUS_METERS, DuplicateGuard } from './application/duplicate-guard';
 import { GetLocation } from './application/get-location.use-case';
 import { ListLocations } from './application/list-locations.use-case';
 import { LocationRepository } from './application/location.repository';
+import { UpdateLocation } from './application/update-location.use-case';
 import { MongoLocationRepository } from './infrastructure/mongo-location.repository';
 import { LocationsController } from './presentation/locations.controller';
 
@@ -16,10 +18,12 @@ import { LocationsController } from './presentation/locations.controller';
     CreateLocation,
     ListLocations,
     GetLocation,
+    UpdateLocation,
     { provide: LocationRepository, useClass: MongoLocationRepository },
     { provide: Clock, useClass: SystemClock },
     // Uma instância só no módulo.
     KeyedLock,
+    DuplicateGuard,
     {
       provide: DUPLICATE_RADIUS_METERS,
       inject: [ConfigService],

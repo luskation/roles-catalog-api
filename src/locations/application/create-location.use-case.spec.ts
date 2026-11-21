@@ -5,6 +5,7 @@ import { IncompatibleEnvironmentError } from '../domain/category';
 import { DuplicateLocationError } from '../domain/duplicate-detection';
 import type { CreateLocationProps } from '../domain/location';
 import { CreateLocation } from './create-location.use-case';
+import { DuplicateGuard } from './duplicate-guard';
 
 const RADIUS_METERS = 100;
 
@@ -30,7 +31,11 @@ describe('CreateLocation', () => {
   beforeEach(() => {
     repository = new InMemoryLocationRepository();
     clock = new FakeClock('2026-11-19T15:00:00.000Z');
-    createLocation = new CreateLocation(repository, clock, new KeyedLock(), RADIUS_METERS);
+    createLocation = new CreateLocation(
+      repository,
+      clock,
+      new DuplicateGuard(repository, new KeyedLock(), RADIUS_METERS),
+    );
   });
 
   it('saves the new location and returns it', async () => {
