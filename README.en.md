@@ -28,7 +28,7 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | RN-02 | Public reads (list and get)   | ✅ implemented |
 | RN-03 | Reject duplicate locations    | ✅ implemented |
 | RN-04 | Update a location             | ✅ implemented |
-| RN-05 | Limit of one edit per day     | ⏳ planned     |
+| RN-05 | Limit of one edit per day     | ✅ implemented |
 | RN-06 | Delete a location             | ⏳ planned     |
 | RN-07 | Weather forecast (Open-Meteo) | ⏳ planned     |
 
@@ -492,7 +492,10 @@ Other cases:
 - without `If-Match`: `428`;
 - empty body (`{}`): `400`;
 - an update that changes nothing (e.g. the same name): `200` with the same `ETag`, not counted as an edit;
-- when the name, category or coordinates change, the duplicate check runs again: `409` if it becomes a duplicate of another location.
+- when the name, category or coordinates change, the duplicate check runs again: `409` if it becomes a duplicate of another location;
+- a second edit on the same day: `409` with `nextEditAllowedAt`, the instant (in UTC) when the next edit is accepted.
+
+The limit is **one edit per day in the `America/Sao_Paulo` time zone**: the day turns at midnight in São Paulo (03:00 UTC), whatever the time zone of the client or the server. Dates stay in UTC in the database and in the API. The decision and the edge cases are in [`docs/edit-limit.md`](docs/edit-limit.md).
 
 ### Example: category incompatible with the environment (422)
 

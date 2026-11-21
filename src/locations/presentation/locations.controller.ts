@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
+  ApiProblemExamplesResponse,
   ApiProblemResponse,
   REQUEST_ID_RESPONSE_HEADER,
 } from '../../shared/http/api-problem-response';
@@ -180,7 +181,9 @@ export class LocationsController {
       'Partial update: send only the fields to change; every field except `id` can change, ' +
       'with the same rules as on creation. Requires `If-Match` with the `ETag` from the last read. ' +
       'The duplicate check runs again when the name, category or coordinates change. ' +
-      'An update that changes nothing answers 200 with the location as it is.',
+      'A location can be edited once per calendar day in America/Sao_Paulo; a second edit ' +
+      'on the same day answers 409 with `nextEditAllowedAt` (see docs/edit-limit.md). ' +
+      'An update that changes nothing answers 200 with the location as it is and does not count as an edit.',
   })
   @ApiHeader({
     name: 'If-Match',
@@ -201,14 +204,29 @@ export class LocationsController {
     errors: [{ pointer: '', detail: 'must contain at least one field' }],
   })
   @ApiProblemResponse(HttpStatus.NOT_FOUND, `Location ${EXAMPLE_ID} was not found.`)
-  @ApiProblemResponse(
+  @ApiProblemExamplesResponse(
     HttpStatus.CONFLICT,
-    'A similar location of the same category already exists 40 m away.',
+    'The update would make it a duplicate, or the location was already edited today.',
     {
-      type: problemTypeFor('duplicate-location'),
-      title: 'Duplicate location',
-      conflictingLocationId: '9a7c1d2e-4b5f-4c3a-8d6e-7f8a9b0c1d2e',
-      distanceMeters: 40,
+      duplicateLocation: {
+        summary: 'Duplicate of a nearby location',
+        detail: 'A similar location of the same category already exists 40 m away.',
+        fields: {
+          type: problemTypeFor('duplicate-location'),
+          title: 'Duplicate location',
+          conflictingLocationId: '9a7c1d2e-4b5f-4c3a-8d6e-7f8a9b0c1d2e',
+          distanceMeters: 40,
+        },
+      },
+      dailyEditLimitReached: {
+        summary: 'Already edited today',
+        detail: `Location ${EXAMPLE_ID} was already edited today (America/Sao_Paulo). The next edit is allowed at 2026-11-21T03:00:00.000Z.`,
+        fields: {
+          type: problemTypeFor('daily-edit-limit-reached'),
+          title: 'Daily edit limit reached',
+          nextEditAllowedAt: '2026-11-21T03:00:00.000Z',
+        },
+      },
     },
   )
   @ApiProblemResponse(
