@@ -4,6 +4,8 @@ import {
   LocationRepository,
   type PageRequest,
 } from '../../src/locations/application/location.repository';
+import type { Category } from '../../src/locations/domain/category';
+import type { Coordinates } from '../../src/locations/domain/coordinates';
 import type { Location } from '../../src/locations/domain/location';
 
 // Repositório em memória para testes de use case. Segue o contrato do port, inclusive a ordem fixa (createdAt desc, depois id desc), para os testes não dependerem do Mongo.
@@ -35,5 +37,19 @@ export class InMemoryLocationRepository extends LocationRepository {
 
     const start = (page - 1) * limit;
     return Promise.resolve({ items: matching.slice(start, start + limit), total: matching.length });
+  }
+
+  findNearby(
+    category: Category,
+    coordinates: Coordinates,
+    radiusMeters: number,
+  ): Promise<Location[]> {
+    return Promise.resolve(
+      this.saved.filter(
+        (location) =>
+          location.category === category &&
+          location.coordinates.distanceTo(coordinates) <= radiusMeters + 1,
+      ),
+    );
   }
 }

@@ -40,4 +40,34 @@ describe('Coordinates', () => {
     expect(a.equals(Coordinates.create({ lat: -23.5, lon: -46.6 }))).toBe(true);
     expect(a.equals(Coordinates.create({ lat: -23.5, lon: -46.7 }))).toBe(false);
   });
+
+  describe('distanceTo', () => {
+    const ibirapuera = Coordinates.create({ lat: -23.5874, lon: -46.6576 });
+
+    it('is zero for the same point', () => {
+      expect(ibirapuera.distanceTo(ibirapuera)).toBe(0);
+    });
+
+    it('measures one degree of latitude as about 111.32 km on the MongoDB sphere', () => {
+      const north = Coordinates.create({ lat: 1, lon: 0 });
+
+      expect(Coordinates.create({ lat: 0, lon: 0 }).distanceTo(north)).toBeCloseTo(111_319, 0);
+    });
+
+    it('is symmetric', () => {
+      const jaragua = Coordinates.create({ lat: -23.4566, lon: -46.7667 });
+
+      expect(ibirapuera.distanceTo(jaragua)).toBe(jaragua.distanceTo(ibirapuera));
+    });
+
+    it('measures short distances in meters', () => {
+      // 40 m para o norte: 40 / 6.378.100 rad.
+      const nearby = Coordinates.create({
+        lat: -23.5874 + (40 / 6_378_100) * (180 / Math.PI),
+        lon: -46.6576,
+      });
+
+      expect(ibirapuera.distanceTo(nearby)).toBeCloseTo(40, 6);
+    });
+  });
 });

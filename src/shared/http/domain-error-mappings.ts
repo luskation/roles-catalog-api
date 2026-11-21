@@ -19,5 +19,6 @@ export const domainErrorMappings: DomainErrorMappings = {
   'invalid-coordinates': { status: 400, title: 'Invalid coordinates' },
   // Só o domínio conhece a tabela categoria × ambiente, por isso este é 422 e não 400.
   'incompatible-environment': { status: 422, title: 'Incompatible environment' },
+  'duplicate-location': { status: 409, title: 'Duplicate location' },
   'location-not-found': { status: 404, title: 'Not Found', generic: true },
 };

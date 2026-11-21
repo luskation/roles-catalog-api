@@ -8,6 +8,11 @@ export class InvalidCoordinatesError extends DomainError {
   }
 }
 
+// Mesmo raio que o MongoDB usa nas consultas esféricas, para a distância calculada aqui bater com a do $nearSphere.
+export const EARTH_RADIUS_METERS = 6_378_100;
+
+const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;
+
 interface CoordinatesProps {
   lat: number;
   lon: number;
@@ -38,5 +43,16 @@ export class Coordinates {
 
   equals(other: Coordinates): boolean {
     return this.lat === other.lat && this.lon === other.lon;
+  }
+
+  // Distância em metros pela fórmula de haversine, que é estável para distâncias curtas.
+  distanceTo(other: Coordinates): number {
+    const dLat = toRadians(other.lat - this.lat);
+    const dLon = toRadians(other.lon - this.lon);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRadians(this.lat)) * Math.cos(toRadians(other.lat)) * Math.sin(dLon / 2) ** 2;
+
+    return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 }

@@ -37,7 +37,9 @@ export class LocationsController {
     summary: 'Create a location',
     description:
       'Registers a nature-oriented location. It is available right away, with no moderation. ' +
-      'The environment must be allowed for the category (e.g. a trail is always nature).',
+      'The environment must be allowed for the category (e.g. a trail is always nature). ' +
+      'It is rejected as a duplicate if a location of the same category with a similar name ' +
+      'exists within `DUPLICATE_RADIUS_METERS` (100 m by default); see docs/duplicate-detection.md.',
   })
   @ApiBody({ type: CreateLocationDto })
   @ApiCreatedResponse({
@@ -65,6 +67,16 @@ export class LocationsController {
       category: 'trail',
       environment: 'urban',
       allowedEnvironments: ['nature'],
+    },
+  )
+  @ApiProblemResponse(
+    HttpStatus.CONFLICT,
+    'A similar location of the same category already exists 40 m away.',
+    {
+      type: problemTypeFor('duplicate-location'),
+      title: 'Duplicate location',
+      conflictingLocationId: '9a7c1d2e-4b5f-4c3a-8d6e-7f8a9b0c1d2e',
+      distanceMeters: 40,
     },
   )
   @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
