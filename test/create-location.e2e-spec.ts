@@ -243,6 +243,7 @@ describe('POST /v1/locations (e2e)', () => {
     expect(Object.keys(operation.responses).sort()).toEqual([
       '201',
       '400',
+      '409',
       '413',
       '415',
       '422',
