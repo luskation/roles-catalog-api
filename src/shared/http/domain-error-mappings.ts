@@ -21,4 +21,6 @@ export const domainErrorMappings: DomainErrorMappings = {
   'incompatible-environment': { status: 422, title: 'Incompatible environment' },
   'duplicate-location': { status: 409, title: 'Duplicate location' },
   'location-not-found': { status: 404, title: 'Not Found', generic: true },
+  // Controle otimista (RN-04): é a resposta HTTP padrão para If-Match desatualizado.
+  'stale-location-version': { status: 412, title: 'Precondition Failed', generic: true },
 };
