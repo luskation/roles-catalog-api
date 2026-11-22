@@ -30,20 +30,20 @@ API REST de um catálogo de locais com pegada de natureza, da trilha ao parque d
 | RN-04 | Edição de local                       | ✅ implementada |
 | RN-05 | Limite de uma edição por dia          | ✅ implementada |
 | RN-06 | Exclusão de local                     | ✅ implementada |
-| RN-07 | Previsão do tempo (Open-Meteo)        | ⏳ planejada    |
+| RN-07 | Previsão do tempo (Open-Meteo)        | ✅ implementada |
 
-Hoje a API expõe `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id` e `DELETE /v1/locations/:id`.
+Hoje a API expõe `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id`, `DELETE /v1/locations/:id` e `GET /v1/locations/:id/forecast`.
 
 ## Stack
 
-| Camada    | Tecnologia                                              |
-| --------- | ------------------------------------------------------- |
-| Runtime   | Node.js 24 (LTS)                                        |
-| Framework | NestJS 11.2.11 (Express)                                |
-| Linguagem | TypeScript 6.0.3 (`strict`)                             |
-| Banco     | MongoDB, com o driver oficial `mongodb` 7.9.0 (sem ODM) |
-| Validação | Zod 4.6.7 (via `nestjs-zod`)                            |
-| Testes    | Jest 30.5.2, Supertest, `mongodb-memory-server`         |
+| Camada    | Tecnologia                                                  |
+| --------- | ----------------------------------------------------------- |
+| Runtime   | Node.js 24 (LTS)                                            |
+| Framework | NestJS 11.2.11 (Express)                                    |
+| Linguagem | TypeScript 6.0.3 (`strict`)                                 |
+| Banco     | MongoDB, com o driver oficial `mongodb` 7.9.0 (sem ODM)     |
+| Validação | Zod 4.6.7 (via `nestjs-zod`)                                |
+| Testes    | Jest 30.5.2, Supertest, `mongodb-memory-server`, msw 2.15.0 |
 
 ## Pré-requisitos
 
@@ -270,8 +270,8 @@ Os valores do exemplo já funcionam com o MongoDB local. Para o Atlas, troque s�
 | `CORS_ORIGINS`              | não         | vazio                           | Origens liberadas no CORS, separadas por vírgula (ex.: `https://app.example.com`). Vazio desliga o CORS.           |
 | `MONGODB_URI`               | **sim**     | —                               | Connection string, começando com `mongodb://` ou `mongodb+srv://`. No `.env.example`: `mongodb://localhost:27017`. |
 | `MONGODB_DB`                | **sim**     | —                               | Nome do banco. No `.env.example`: `roles`.                                                                         |
-| `OPEN_METEO_BASE_URL`       | não         | `https://api.open-meteo.com/v1` | URL da API do Open-Meteo. Reservada para a previsão (RN-07), ainda não usada.                                      |
-| `WEATHER_CACHE_TTL_SECONDS` | não         | `3600`                          | Validade do cache da previsão, em segundos. Reservada para a RN-07, ainda não usada.                               |
+| `OPEN_METEO_BASE_URL`       | não         | `https://api.open-meteo.com/v1` | URL da API do Open-Meteo, usada pela previsão (RN-07).                                                             |
+| `WEATHER_CACHE_TTL_SECONDS` | não         | `3600`                          | Validade do cache da previsão, em segundos.                                                                        |
 | `DUPLICATE_RADIUS_METERS`   | não         | `100`                           | Raio da checagem de duplicidade (RN-03), em metros.                                                                |
 
 Todas as variáveis são validadas no boot: se alguma estiver faltando ou inválida, a API não sobe e mostra quais são (veja [Solução de problemas](#solução-de-problemas)).
@@ -523,6 +523,67 @@ Outros casos:
 - `If-Match` desatualizado (o local foi editado depois da leitura): `412`, e o local continua lá;
 - id que não existe (ou já excluído): `404`.
 
+### Exemplo: previsão do tempo de um local
+
+A previsão vem do [Open-Meteo](https://open-meteo.com/) e cobre os próximos 7 dias: temperatura máxima e mínima, precipitação, nascer e pôr do sol. Datas e horários estão no fuso do local (campo `timezone`), sem offset. Troque o id pelo de um local existente (um local excluído responde `404`).
+
+**Bash**
+
+```bash
+curl -i http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef/forecast
+```
+
+**PowerShell**
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef/forecast | ConvertTo-Json -Depth 5
+```
+
+**Resposta `200 OK`** (trecho: 2 dos 7 dias):
+
+```json
+{
+  "locationId": "6f251da4-9c02-4d60-809d-db891c362cef",
+  "timezone": "America/Sao_Paulo",
+  "utcOffsetSeconds": -10800,
+  "days": [
+    {
+      "date": "2026-11-22",
+      "temperatureMaxC": 31.7,
+      "temperatureMinC": 20.9,
+      "precipitationMm": 7,
+      "sunrise": "2026-11-22T05:11",
+      "sunset": "2026-11-22T18:33"
+    },
+    {
+      "date": "2026-11-23",
+      "temperatureMaxC": 29.1,
+      "temperatureMinC": 21.7,
+      "precipitationMm": 9.9,
+      "sunrise": "2026-11-23T05:11",
+      "sunset": "2026-11-23T18:34"
+    }
+  ],
+  "attribution": {
+    "provider": "Open-Meteo",
+    "url": "https://open-meteo.com/",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}
+```
+
+O campo `attribution` vem em toda resposta: a licença dos dados (CC BY 4.0) exige que ele seja mostrado junto com a previsão.
+
+Como funciona:
+
+- **Cache:** a coordenada é arredondada a 2 casas decimais (células de cerca de 1,1 km), e locais na mesma célula dividem a mesma previsão por `WEATHER_CACHE_TTL_SECONDS` (1 h por padrão). O cache fica no MongoDB, na coleção `weather_forecasts`, com índice TTL. Como o Mongo só remove documentos vencidos a cada 60 s, a leitura também confere a validade. Se o cache falhar, a previsão vem direto do Open-Meteo.
+- **Timeout e retries:** cada tentativa tem 3 s. Em `5xx` ou erro de rede, a API tenta de novo até 2 vezes, esperando 250 ms e depois 750 ms. Timeout e `429` não são repetidos.
+- **Falhas do Open-Meteo:**
+  - `5xx` (depois dos retries) ou resposta inválida: `502`;
+  - `429`: `503` com `Retry-After` (a API nunca repassa o `429`);
+  - timeout: `504`.
+
 ### Exemplo: categoria incompatível com o ambiente (422)
 
 Uma trilha (`trail`) só pode estar em ambiente `nature`.
@@ -688,7 +749,7 @@ Monólito modular (um módulo NestJS por contexto) com arquitetura hexagonal den
 flowchart LR
   subgraph locations["Módulo locations"]
     direction TB
-    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation<br/>port LocationRepository"]
+    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation, GetLocationForecast<br/>port LocationRepository"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implementa .-> LA
     LI --> LD
@@ -702,20 +763,20 @@ flowchart LR
     SD["domain<br/>port Clock, DomainError"]
   end
 
-  subgraph weather["Módulo weather (planejado, RN-07)"]
-    W["port WeatherProvider<br/>adapter Open-Meteo"]
+  subgraph weather["Módulo weather"]
+    direction TB
+    WA["application<br/>port WeatherProvider"] --> WD["domain<br/>Forecast, grade de coordenadas, erros do provedor"]
+    WI["infrastructure<br/>OpenMeteoWeatherProvider, cache Mongo"] -. implementa .-> WA
   end
 
   LI --> SDB
   LA --> SD
   LP --> SH
-  LA -.-> W
-
-  classDef planned stroke-dasharray: 5 5,color:#888
-  class weather,W planned
+  WI --> SDB
+  LA --> WA
 ```
 
-O módulo `weather` ainda não existe: ele vai fornecer a previsão por meio de um port, sem conhecer os locais.
+O módulo `weather` não conhece os locais: recebe só uma coordenada. A rota de previsão fica em `locations`, que busca o local e pede a previsão pelo port `WeatherProvider`.
 
 ## Solução de problemas
 

@@ -30,20 +30,20 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | RN-04 | Update a location             | ✅ implemented |
 | RN-05 | Limit of one edit per day     | ✅ implemented |
 | RN-06 | Delete a location             | ✅ implemented |
-| RN-07 | Weather forecast (Open-Meteo) | ⏳ planned     |
+| RN-07 | Weather forecast (Open-Meteo) | ✅ implemented |
 
-The API currently exposes `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id` and `DELETE /v1/locations/:id`.
+The API currently exposes `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id`, `DELETE /v1/locations/:id` and `GET /v1/locations/:id/forecast`.
 
 ## Stack
 
-| Layer      | Technology                                                 |
-| ---------- | ---------------------------------------------------------- |
-| Runtime    | Node.js 24 (LTS)                                           |
-| Framework  | NestJS 11.2.11 (Express)                                   |
-| Language   | TypeScript 6.0.3 (`strict`)                                |
-| Database   | MongoDB, with the official `mongodb` driver 7.9.0 (no ODM) |
-| Validation | Zod 4.6.7 (via `nestjs-zod`)                               |
-| Tests      | Jest 30.5.2, Supertest, `mongodb-memory-server`            |
+| Layer      | Technology                                                  |
+| ---------- | ----------------------------------------------------------- |
+| Runtime    | Node.js 24 (LTS)                                            |
+| Framework  | NestJS 11.2.11 (Express)                                    |
+| Language   | TypeScript 6.0.3 (`strict`)                                 |
+| Database   | MongoDB, with the official `mongodb` driver 7.9.0 (no ODM)  |
+| Validation | Zod 4.6.7 (via `nestjs-zod`)                                |
+| Tests      | Jest 30.5.2, Supertest, `mongodb-memory-server`, msw 2.15.0 |
 
 ## Prerequisites
 
@@ -270,8 +270,8 @@ The example values already work with a local MongoDB. For Atlas, change only `MO
 | `CORS_ORIGINS`              | no       | empty                           | Comma-separated origins allowed by CORS (e.g. `https://app.example.com`). Empty disables CORS.                     |
 | `MONGODB_URI`               | **yes**  | —                               | Connection string, starting with `mongodb://` or `mongodb+srv://`. In `.env.example`: `mongodb://localhost:27017`. |
 | `MONGODB_DB`                | **yes**  | —                               | Database name. In `.env.example`: `roles`.                                                                         |
-| `OPEN_METEO_BASE_URL`       | no       | `https://api.open-meteo.com/v1` | Open-Meteo API URL. Reserved for the forecast (RN-07), not used yet.                                               |
-| `WEATHER_CACHE_TTL_SECONDS` | no       | `3600`                          | Forecast cache lifetime, in seconds. Reserved for RN-07, not used yet.                                             |
+| `OPEN_METEO_BASE_URL`       | no       | `https://api.open-meteo.com/v1` | Open-Meteo API URL, used by the forecast (RN-07).                                                                  |
+| `WEATHER_CACHE_TTL_SECONDS` | no       | `3600`                          | Forecast cache lifetime, in seconds.                                                                               |
 | `DUPLICATE_RADIUS_METERS`   | no       | `100`                           | Radius of the duplicate check (RN-03), in meters.                                                                  |
 
 All variables are validated at boot: if any is missing or invalid, the API does not start and lists which ones (see [Troubleshooting](#troubleshooting)).
@@ -523,6 +523,67 @@ Other cases:
 - stale `If-Match` (the location was edited after the read): `412`, and the location stays;
 - unknown id (or already deleted): `404`.
 
+### Example: weather forecast for a location
+
+The forecast comes from [Open-Meteo](https://open-meteo.com/) and covers the next 7 days: max and min temperature, precipitation, sunrise and sunset. Dates and times are in the location's time zone (the `timezone` field), without offset. Replace the id with the one of an existing location (a deleted location answers `404`).
+
+**Bash**
+
+```bash
+curl -i http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef/forecast
+```
+
+**PowerShell**
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef/forecast | ConvertTo-Json -Depth 5
+```
+
+**Response `200 OK`** (excerpt: 2 of the 7 days):
+
+```json
+{
+  "locationId": "6f251da4-9c02-4d60-809d-db891c362cef",
+  "timezone": "America/Sao_Paulo",
+  "utcOffsetSeconds": -10800,
+  "days": [
+    {
+      "date": "2026-11-22",
+      "temperatureMaxC": 31.7,
+      "temperatureMinC": 20.9,
+      "precipitationMm": 7,
+      "sunrise": "2026-11-22T05:11",
+      "sunset": "2026-11-22T18:33"
+    },
+    {
+      "date": "2026-11-23",
+      "temperatureMaxC": 29.1,
+      "temperatureMinC": 21.7,
+      "precipitationMm": 9.9,
+      "sunrise": "2026-11-23T05:11",
+      "sunset": "2026-11-23T18:34"
+    }
+  ],
+  "attribution": {
+    "provider": "Open-Meteo",
+    "url": "https://open-meteo.com/",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}
+```
+
+The `attribution` field is in every response: the data license (CC BY 4.0) requires showing it together with the forecast.
+
+How it works:
+
+- **Cache:** the coordinate is rounded to 2 decimals (cells of about 1.1 km), and locations in the same cell share the same forecast for `WEATHER_CACHE_TTL_SECONDS` (1 h by default). The cache lives in MongoDB, in the `weather_forecasts` collection, with a TTL index. Since MongoDB only removes expired documents every 60 s, reads also check the expiry. If the cache fails, the forecast comes straight from Open-Meteo.
+- **Timeout and retries:** each attempt has 3 s. On `5xx` or a network error, the API retries up to 2 times, waiting 250 ms and then 750 ms. Timeouts and `429` are not retried.
+- **Open-Meteo failures:**
+  - `5xx` (after the retries) or an invalid response: `502`;
+  - `429`: `503` with `Retry-After` (the API never passes the `429` on);
+  - timeout: `504`.
+
 ### Example: category incompatible with the environment (422)
 
 A trail (`trail`) can only be in a `nature` environment.
@@ -688,7 +749,7 @@ Modular monolith (one NestJS module per context) with hexagonal architecture ins
 flowchart LR
   subgraph locations["locations module"]
     direction TB
-    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation<br/>LocationRepository port"]
+    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation, GetLocationForecast<br/>LocationRepository port"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implements .-> LA
     LI --> LD
@@ -702,20 +763,20 @@ flowchart LR
     SD["domain<br/>Clock port, DomainError"]
   end
 
-  subgraph weather["weather module (planned, RN-07)"]
-    W["WeatherProvider port<br/>Open-Meteo adapter"]
+  subgraph weather["weather module"]
+    direction TB
+    WA["application<br/>WeatherProvider port"] --> WD["domain<br/>Forecast, coordinate grid, provider errors"]
+    WI["infrastructure<br/>OpenMeteoWeatherProvider, Mongo cache"] -. implements .-> WA
   end
 
   LI --> SDB
   LA --> SD
   LP --> SH
-  LA -.-> W
-
-  classDef planned stroke-dasharray: 5 5,color:#888
-  class weather,W planned
+  WI --> SDB
+  LA --> WA
 ```
 
-The `weather` module does not exist yet: it will provide the forecast through a port, without knowing about locations.
+The `weather` module does not know about locations: it only receives a coordinate. The forecast route lives in `locations`, which finds the location and asks for the forecast through the `WeatherProvider` port.
 
 ## Troubleshooting
 

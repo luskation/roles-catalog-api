@@ -32,9 +32,15 @@ import { problemTypeFor } from '../../shared/http/problem-details';
 import { CreateLocation } from '../application/create-location.use-case';
 import { DeleteLocation } from '../application/delete-location.use-case';
 import { GetLocation } from '../application/get-location.use-case';
+import { GetLocationForecast } from '../application/get-location-forecast.use-case';
 import { ListLocations } from '../application/list-locations.use-case';
 import { UpdateLocation } from '../application/update-location.use-case';
 import { CreateLocationDto } from './create-location.dto';
+import {
+  type ForecastResponse,
+  ForecastResponseDto,
+  toForecastResponse,
+} from './forecast.response';
 import { parseIfMatch } from './if-match';
 import { ListLocationsQueryDto } from './list-locations.dto';
 import { LocationIdParamsDto } from './location-id.params';
@@ -62,6 +68,7 @@ export class LocationsController {
     private readonly getLocation: GetLocation,
     private readonly updateLocation: UpdateLocation,
     private readonly deleteLocation: DeleteLocation,
+    private readonly getLocationForecast: GetLocationForecast,
   ) {}
 
   @Post()
@@ -176,6 +183,49 @@ export class LocationsController {
 
     response.setHeader('ETag', locationETag(location));
     return toLocationResponse(location);
+  }
+
+  @Get(':id/forecast')
+  @ApiOperation({
+    operationId: 'getLocationForecast',
+    summary: 'Get the weather forecast for a location',
+    description:
+      'Daily forecast for the next 7 days at the location, from Open-Meteo: max/min temperature, ' +
+      'precipitation, sunrise and sunset, in the time zone of the location. Locations within the ' +
+      'same ~1 km cell (coordinates rounded to 2 decimals) share a cached forecast for ' +
+      '`WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data.',
+  })
+  @ApiOkResponse({
+    description: 'The forecast.',
+    type: ForecastResponseDto,
+    headers: REQUEST_ID_RESPONSE_HEADER,
+  })
+  @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
+    errors: [{ parameter: 'id', detail: 'must be a valid UUID' }],
+  })
+  @ApiProblemResponse(HttpStatus.NOT_FOUND, `Location ${EXAMPLE_ID} was not found.`)
+  @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
+  @ApiProblemResponse(
+    HttpStatus.BAD_GATEWAY,
+    'The weather provider is unavailable. Try again later.',
+  )
+  @ApiProblemResponse(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'The weather provider is receiving too many requests. Try again later.',
+    { retryAfterSeconds: 60 },
+    {
+      'Retry-After': {
+        description: 'Seconds to wait before trying again.',
+        schema: { type: 'integer', example: 60 },
+      },
+    },
+  )
+  @ApiProblemResponse(
+    HttpStatus.GATEWAY_TIMEOUT,
+    'The weather provider did not answer in time. Try again later.',
+  )
+  async forecast(@Param() { id }: LocationIdParamsDto): Promise<ForecastResponse> {
+    return toForecastResponse(await this.getLocationForecast.execute(id));
   }
 
   @Patch(':id')
