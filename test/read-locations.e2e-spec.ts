@@ -279,7 +279,7 @@ describe('GET /v1/locations (e2e)', () => {
         .send({})
         .expect(405);
 
-      expect(res.headers.allow).toBe('GET, HEAD, PATCH');
+      expect(res.headers.allow).toBe('DELETE, GET, HEAD, PATCH');
     });
   });
 });

@@ -27,6 +27,16 @@ export class InMemoryLocationRepository extends LocationRepository {
     return Promise.resolve(true);
   }
 
+  delete(id: string, expectedVersion: number): Promise<boolean> {
+    const index = this.saved.findIndex(
+      (saved) => saved.id === id && saved.version === expectedVersion,
+    );
+    if (index === -1) return Promise.resolve(false);
+
+    this.saved.splice(index, 1);
+    return Promise.resolve(true);
+  }
+
   findById(id: string): Promise<Location | null> {
     return Promise.resolve(this.saved.find((location) => location.id === id) ?? null);
   }

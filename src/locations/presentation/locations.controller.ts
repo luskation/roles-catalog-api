@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
+  HttpCode,
   HttpException,
   HttpStatus,
   Param,
@@ -15,6 +17,7 @@ import {
   ApiBody,
   ApiCreatedResponse,
   ApiHeader,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -27,6 +30,7 @@ import {
 } from '../../shared/http/api-problem-response';
 import { problemTypeFor } from '../../shared/http/problem-details';
 import { CreateLocation } from '../application/create-location.use-case';
+import { DeleteLocation } from '../application/delete-location.use-case';
 import { GetLocation } from '../application/get-location.use-case';
 import { ListLocations } from '../application/list-locations.use-case';
 import { UpdateLocation } from '../application/update-location.use-case';
@@ -57,6 +61,7 @@ export class LocationsController {
     private readonly listLocations: ListLocations,
     private readonly getLocation: GetLocation,
     private readonly updateLocation: UpdateLocation,
+    private readonly deleteLocation: DeleteLocation,
   ) {}
 
   @Post()
@@ -267,5 +272,47 @@ export class LocationsController {
 
     response.setHeader('ETag', locationETag(location));
     return toLocationResponse(location);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'deleteLocation',
+    summary: 'Delete a location',
+    description:
+      'Removes the location from the catalog for good (hard delete), e.g. when the place closed. ' +
+      'Requires `If-Match` with the `ETag` from the last read, so a location edited since then ' +
+      'is not deleted by mistake. There is no daily limit on deletes.',
+  })
+  @ApiHeader({
+    name: 'If-Match',
+    required: true,
+    description: 'The `ETag` from the last read of this location, e.g. `"1"`.',
+    schema: { type: 'string', example: '"1"' },
+  })
+  @ApiNoContentResponse({
+    description: 'Location deleted.',
+    headers: REQUEST_ID_RESPONSE_HEADER,
+  })
+  @ApiProblemResponse(HttpStatus.BAD_REQUEST, 'The request contains invalid fields.', {
+    errors: [{ parameter: 'id', detail: 'must be a valid UUID' }],
+  })
+  @ApiProblemResponse(HttpStatus.NOT_FOUND, `Location ${EXAMPLE_ID} was not found.`)
+  @ApiProblemResponse(
+    HttpStatus.PRECONDITION_FAILED,
+    `Location ${EXAMPLE_ID} has changed since it was read. Get it again and retry with the new ETag.`,
+  )
+  @ApiProblemResponse(HttpStatus.PRECONDITION_REQUIRED, IF_MATCH_REQUIRED)
+  @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
+  async delete(
+    @Param() { id }: LocationIdParamsDto,
+    @Headers('if-match') ifMatch: string | undefined,
+  ): Promise<void> {
+    // Como na edição: sem If-Match não dá para saber se o cliente viu a versão atual.
+    if (ifMatch === undefined) {
+      throw new HttpException(IF_MATCH_REQUIRED, HttpStatus.PRECONDITION_REQUIRED);
+    }
+
+    await this.deleteLocation.execute({ id, expectedVersions: parseIfMatch(ifMatch) });
   }
 }
