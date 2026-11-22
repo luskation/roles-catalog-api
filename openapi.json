@@ -1764,6 +1764,403 @@
         "summary": "Delete a location",
         "tags": ["locations"]
       }
+    },
+    "/v1/locations/{id}/forecast": {
+      "get": {
+        "description": "Daily forecast for the next 7 days at the location, from Open-Meteo: max/min temperature, precipitation, sunrise and sunset, in the time zone of the location. Locations within the same ~1 km cell (coordinates rounded to 2 decimals) share a cached forecast for `WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data.",
+        "operationId": "getLocationForecast",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "example": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The forecast.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ForecastResponseDto" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid fields.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The request contains invalid fields.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "errors": [{ "parameter": "id", "detail": "must be a valid UUID" }]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "An unexpected error occurred.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The weather provider is unavailable. Try again later.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502,
+                  "detail": "The weather provider is unavailable. Try again later.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The weather provider is receiving too many requests. Try again later.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": { "type": "integer", "example": 60 }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The weather provider is receiving too many requests. Try again later.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "retryAfterSeconds": 60
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The weather provider did not answer in time. Try again later.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504,
+                  "detail": "The weather provider did not answer in time. Try again later.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the weather forecast for a location",
+        "tags": ["locations"]
+      }
     }
   },
   "info": {
@@ -2008,6 +2405,87 @@
           }
         },
         "required": ["data", "meta"]
+      },
+      "ForecastResponseDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "example": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of the location; dates and times below are local to it.",
+            "example": "America/Sao_Paulo"
+          },
+          "utcOffsetSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "example": -10800
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "example": "2026-11-22"
+                },
+                "temperatureMaxC": { "example": 28.4, "type": "number", "nullable": true },
+                "temperatureMinC": { "example": 18.2, "type": "number", "nullable": true },
+                "precipitationMm": {
+                  "description": "Daily sum.",
+                  "example": 0,
+                  "type": "number",
+                  "nullable": true
+                },
+                "sunrise": {
+                  "description": "Local time, without offset.",
+                  "example": "2026-11-22T05:14",
+                  "type": "string",
+                  "nullable": true
+                },
+                "sunset": {
+                  "description": "Local time, without offset.",
+                  "example": "2026-11-22T18:38",
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "date",
+                "temperatureMaxC",
+                "temperatureMinC",
+                "precipitationMm",
+                "sunrise",
+                "sunset"
+              ]
+            },
+            "description": "Next 7 days, starting today. A value is null when the provider has none."
+          },
+          "attribution": {
+            "type": "object",
+            "properties": {
+              "provider": { "type": "string", "example": "Open-Meteo" },
+              "url": { "type": "string", "format": "uri", "example": "https://open-meteo.com/" },
+              "license": { "type": "string", "example": "CC BY 4.0" },
+              "licenseUrl": {
+                "type": "string",
+                "format": "uri",
+                "example": "https://creativecommons.org/licenses/by/4.0/"
+              }
+            },
+            "required": ["provider", "url", "license", "licenseUrl"],
+            "description": "Required by the data license; keep it when showing the forecast."
+          }
+        },
+        "required": ["locationId", "timezone", "utcOffsetSeconds", "days", "attribution"]
       },
       "UpdateLocationDto": {
         "type": "object",
