@@ -722,6 +722,33 @@ try {
 }
 ```
 
+### Limite de requisições (429)
+
+Cada cliente (identificado pelo IP) tem uma cota por rota a cada minuto:
+
+| Operação                                                   | Requisições por minuto |
+| ---------------------------------------------------------- | ---------------------- |
+| `GET /v1/locations` e `GET /v1/locations/:id`              | 100                    |
+| `POST /v1/locations`, `PATCH` e `DELETE /v1/locations/:id` | 20                     |
+| `GET /v1/locations/:id/forecast`                           | 30                     |
+
+A escrita e a previsão são mais rígidas: a escrita passa pela checagem de duplicidade, e cada previsão fora do cache gasta a cota do Open-Meteo, que é a mesma para todos os clientes. Requisições recusadas (`400`, `404`, `428`...) também contam.
+
+Passou do limite, a resposta é `429` com `Retry-After` em segundos, o mesmo valor de `retryAfterSeconds` no corpo:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "This operation allows 20 requests per minute per client. Try again later.",
+  "retryAfterSeconds": 42,
+  "instance": "7bfa502e-1312-444a-9746-c9450074a095"
+}
+```
+
+A contagem fica em memória, em cada instância da API: com várias instâncias, cada uma conta à parte. Atrás de um proxy reverso, todos os clientes chegam com o IP do proxy, então ele precisa repassar o IP real e o Express precisa confiar nele (`trust proxy`), o que ainda não está configurado.
+
 ## Testes e qualidade
 
 | Script                     | O que faz                                                                   |

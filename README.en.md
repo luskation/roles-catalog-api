@@ -722,6 +722,33 @@ try {
 }
 ```
 
+### Rate limiting (429)
+
+Each client (identified by IP) has a per-route quota every minute:
+
+| Operation                                                    | Requests per minute |
+| ------------------------------------------------------------ | ------------------- |
+| `GET /v1/locations` and `GET /v1/locations/:id`              | 100                 |
+| `POST /v1/locations`, `PATCH` and `DELETE /v1/locations/:id` | 20                  |
+| `GET /v1/locations/:id/forecast`                             | 30                  |
+
+Writes and forecasts are stricter: a write runs the duplicate check, and every forecast missing the cache spends the Open-Meteo quota, which all clients share. Rejected requests (`400`, `404`, `428`...) count too.
+
+Past the limit, the response is `429` with `Retry-After` in seconds, the same value as `retryAfterSeconds` in the body:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "This operation allows 20 requests per minute per client. Try again later.",
+  "retryAfterSeconds": 42,
+  "instance": "7bfa502e-1312-444a-9746-c9450074a095"
+}
+```
+
+Counts live in memory, in each API instance: with several instances, each one counts on its own. Behind a reverse proxy every client arrives with the proxy's IP, so the proxy must forward the real IP and Express must trust it (`trust proxy`), which is not configured yet.
+
 ## Tests and quality
 
 | Script                     | What it does                                                      |
