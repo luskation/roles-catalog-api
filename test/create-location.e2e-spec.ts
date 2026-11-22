@@ -247,6 +247,7 @@ describe('POST /v1/locations (e2e)', () => {
       '413',
       '415',
       '422',
+      '429',
       '500',
     ]);
     expect(operation.responses['201'].headers).toHaveProperty('Location');

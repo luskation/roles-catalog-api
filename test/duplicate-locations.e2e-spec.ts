@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { Db } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
@@ -9,6 +10,7 @@ import { LocationRepository } from '../src/locations/application/location.reposi
 import { Clock } from '../src/shared/domain/clock';
 import { setupApp } from '../src/shared/http/setup-app';
 import { FakeClock } from './support/fake-clock';
+import { UnlimitedThrottlerStorage } from './support/unlimited-throttler-storage';
 
 // A primeira execução baixa o binário do mongod.
 jest.setTimeout(120_000);
@@ -46,6 +48,8 @@ describe('Duplicate locations (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(Clock)
       .useValue(new FakeClock('2026-11-19T15:00:00.000Z'))
+      .overrideProvider(ThrottlerStorage)
+      .useValue(new UnlimitedThrottlerStorage())
       .compile();
 
     const nestApp = moduleRef.createNestApplication<NestExpressApplication>({

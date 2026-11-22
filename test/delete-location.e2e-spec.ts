@@ -193,6 +193,7 @@ describe('DELETE /v1/locations/:id (e2e)', () => {
       '404',
       '412',
       '428',
+      '429',
       '500',
     ]);
     expect(operation?.parameters.map((parameter) => parameter.name)).toContain('If-Match');
