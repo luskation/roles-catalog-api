@@ -136,6 +136,35 @@ describe('MongoLocationRepository', () => {
     });
   });
 
+  describe('delete', () => {
+    it('removes the document when the stored version is the expected one', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+
+      await expect(repository.delete(location.id, location.version)).resolves.toBe(true);
+      await expect(
+        db.collection(LOCATIONS_COLLECTION).countDocuments({ _id: location.id as never }),
+      ).resolves.toBe(0);
+    });
+
+    it('removes nothing when an edit changed the version first', async () => {
+      const location = await save(park, '2026-11-19T15:00:00.000Z');
+      const updated = location.update(
+        { name: 'Parque do Ibirapuera' },
+        new Date('2026-11-20T15:00:00.000Z'),
+      );
+      await repository.update(updated, location.version);
+
+      await expect(repository.delete(location.id, location.version)).resolves.toBe(false);
+      await expect(repository.findById(location.id)).resolves.toEqual(updated);
+    });
+
+    it('removes nothing when the location no longer exists', async () => {
+      await expect(repository.delete('3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f', 1)).resolves.toBe(
+        false,
+      );
+    });
+  });
+
   describe('findById', () => {
     it('rebuilds the stored location', async () => {
       const location = await save(park, '2026-11-19T15:00:00.000Z');
