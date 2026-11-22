@@ -29,10 +29,10 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 | RN-03 | Reject duplicate locations    | ✅ implemented |
 | RN-04 | Update a location             | ✅ implemented |
 | RN-05 | Limit of one edit per day     | ✅ implemented |
-| RN-06 | Delete a location             | ⏳ planned     |
+| RN-06 | Delete a location             | ✅ implemented |
 | RN-07 | Weather forecast (Open-Meteo) | ⏳ planned     |
 
-The API currently exposes `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id` and `PATCH /v1/locations/:id`.
+The API currently exposes `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id` and `DELETE /v1/locations/:id`.
 
 ## Stack
 
@@ -427,7 +427,7 @@ ETag: "1"
 Content-Type: application/json; charset=utf-8
 ```
 
-The body is the same as on creation. The `ETag` is the location's current version: updating requires it in the `If-Match` header (and deleting will). An id that is not a UUID answers `400`, and a UUID that does not exist answers `404`.
+The body is the same as on creation. The `ETag` is the location's current version: updating and deleting require it in the `If-Match` header. An id that is not a UUID answers `400`, and a UUID that does not exist answers `404`.
 
 ### Example: update a location
 
@@ -496,6 +496,32 @@ Other cases:
 - a second edit on the same day: `409` with `nextEditAllowedAt`, the instant (in UTC) when the next edit is accepted.
 
 The limit is **one edit per day in the `America/Sao_Paulo` time zone**: the day turns at midnight in São Paulo (03:00 UTC), whatever the time zone of the client or the server. Dates stay in UTC in the database and in the API. The decision and the edge cases are in [`docs/edit-limit.md`](docs/edit-limit.md).
+
+### Example: delete a location
+
+The delete is physical (hard delete): the location leaves the database and its id answers `404` from then on. As with updates, the `If-Match` header is required and carries the `ETag` from the last read, so nobody deletes a location that changed in the meantime. There is no daily limit on deletes. After the update above, the `ETag` is `"2"`.
+
+**Bash**
+
+```bash
+curl -i -X DELETE http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef \
+  -H 'If-Match: "2"'
+```
+
+**PowerShell**
+
+```powershell
+Invoke-WebRequest -Method Delete -Uri http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef `
+  -Headers @{ 'If-Match' = '"2"' }
+```
+
+**Response `204 No Content`**, with no body.
+
+Other cases:
+
+- without `If-Match`: `428`;
+- stale `If-Match` (the location was edited after the read): `412`, and the location stays;
+- unknown id (or already deleted): `404`.
 
 ### Example: category incompatible with the environment (422)
 
@@ -662,7 +688,7 @@ Modular monolith (one NestJS module per context) with hexagonal architecture ins
 flowchart LR
   subgraph locations["locations module"]
     direction TB
-    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation<br/>LocationRepository port"]
+    LP["presentation<br/>controller, Zod DTOs"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation<br/>LocationRepository port"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implements .-> LA
     LI --> LD

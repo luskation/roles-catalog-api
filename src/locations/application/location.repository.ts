@@ -27,6 +27,9 @@ export abstract class LocationRepository {
 
   abstract update(location: Location, expectedVersion: number): Promise<boolean>;
 
+  // Exclusão física (RN-06). Como no update, só apaga se a versão ainda for a esperada.
+  abstract delete(id: string, expectedVersion: number): Promise<boolean>;
+
   abstract findById(id: string): Promise<Location | null>;
 
   // Ordem fixa: createdAt desc e, no empate, id desc. Sem isso, locais criados no mesmo

@@ -1430,6 +1430,339 @@
         },
         "summary": "Update a location",
         "tags": ["locations"]
+      },
+      "delete": {
+        "description": "Removes the location from the catalog for good (hard delete), e.g. when the place closed. Requires `If-Match` with the `ETag` from the last read, so a location edited since then is not deleted by mistake. There is no daily limit on deletes.",
+        "operationId": "deleteLocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "example": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` from the last read of this location, e.g. `\"1\"`.",
+            "required": true,
+            "schema": { "type": "string", "example": "\"1\"" }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Location deleted.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains invalid fields.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The request contains invalid fields.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                  "errors": [{ "parameter": "id", "detail": "must be a valid UUID" }]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f has changed since it was read. Get it again and retry with the new ETag.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Precondition Failed",
+                  "status": 412,
+                  "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f has changed since it was read. Get it again and retry with the new ETag.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "The If-Match header is required. Send the ETag from the last read of this location.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Precondition Required",
+                  "status": 428,
+                  "detail": "The If-Match header is required. Send the ETag from the last read of this location.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "An unexpected error occurred.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a location",
+        "tags": ["locations"]
       }
     }
   },

@@ -4,6 +4,7 @@ import { KeyedLock } from '../shared/concurrency/keyed-lock';
 import type { Env } from '../shared/config/env.schema';
 import { Clock, SystemClock } from '../shared/domain/clock';
 import { CreateLocation } from './application/create-location.use-case';
+import { DeleteLocation } from './application/delete-location.use-case';
 import { DUPLICATE_RADIUS_METERS, DuplicateGuard } from './application/duplicate-guard';
 import { GetLocation } from './application/get-location.use-case';
 import { ListLocations } from './application/list-locations.use-case';
@@ -19,6 +20,7 @@ import { LocationsController } from './presentation/locations.controller';
     ListLocations,
     GetLocation,
     UpdateLocation,
+    DeleteLocation,
     { provide: LocationRepository, useClass: MongoLocationRepository },
     { provide: Clock, useClass: SystemClock },
     // Uma instância só no módulo.

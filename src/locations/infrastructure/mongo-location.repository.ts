@@ -49,6 +49,11 @@ export class MongoLocationRepository extends LocationRepository implements OnMod
     return result.matchedCount === 1;
   }
 
+  async delete(id: string, expectedVersion: number): Promise<boolean> {
+    const result = await this.collection.deleteOne({ _id: id, version: expectedVersion });
+    return result.deletedCount === 1;
+  }
+
   async findById(id: string): Promise<Location | null> {
     const document = await this.collection.findOne({ _id: id });
     return document === null ? null : toLocation(document);

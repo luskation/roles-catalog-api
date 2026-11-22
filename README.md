@@ -29,10 +29,10 @@ API REST de um catálogo de locais com pegada de natureza, da trilha ao parque d
 | RN-03 | Recusa de locais duplicados           | ✅ implementada |
 | RN-04 | Edição de local                       | ✅ implementada |
 | RN-05 | Limite de uma edição por dia          | ✅ implementada |
-| RN-06 | Exclusão de local                     | ⏳ planejada    |
+| RN-06 | Exclusão de local                     | ✅ implementada |
 | RN-07 | Previsão do tempo (Open-Meteo)        | ⏳ planejada    |
 
-Hoje a API expõe `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id` e `PATCH /v1/locations/:id`.
+Hoje a API expõe `POST /v1/locations`, `GET /v1/locations`, `GET /v1/locations/:id`, `PATCH /v1/locations/:id` e `DELETE /v1/locations/:id`.
 
 ## Stack
 
@@ -427,7 +427,7 @@ ETag: "1"
 Content-Type: application/json; charset=utf-8
 ```
 
-O corpo é o mesmo do cadastro. O `ETag` é a versão atual do local: a edição exige esse valor no header `If-Match` (e a exclusão vai exigir). Um id que não é UUID responde `400`, e um UUID que não existe responde `404`.
+O corpo é o mesmo do cadastro. O `ETag` é a versão atual do local: a edição e a exclusão exigem esse valor no header `If-Match`. Um id que não é UUID responde `400`, e um UUID que não existe responde `404`.
 
 ### Exemplo: editar um local
 
@@ -496,6 +496,32 @@ Outros casos:
 - segunda edição no mesmo dia: `409` com `nextEditAllowedAt`, o instante (em UTC) em que a próxima edição é aceita.
 
 O limite é de **uma edição por dia no fuso `America/Sao_Paulo`**: o dia vira à meia-noite de São Paulo (03:00 UTC), seja qual for o fuso do cliente ou do servidor. As datas continuam em UTC no banco e na API. A decisão e os casos de borda estão em [`docs/edit-limit.md`](docs/edit-limit.md).
+
+### Exemplo: excluir um local
+
+A exclusão é física (_hard delete_): o local sai do banco e o id passa a responder `404`. Como na edição, o header `If-Match` é obrigatório e leva o `ETag` da última leitura, para ninguém apagar um local que mudou desde então. Não há limite diário para exclusões. Depois da edição acima, o `ETag` é `"2"`.
+
+**Bash**
+
+```bash
+curl -i -X DELETE http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef \
+  -H 'If-Match: "2"'
+```
+
+**PowerShell**
+
+```powershell
+Invoke-WebRequest -Method Delete -Uri http://localhost:3000/v1/locations/6f251da4-9c02-4d60-809d-db891c362cef `
+  -Headers @{ 'If-Match' = '"2"' }
+```
+
+**Resposta `204 No Content`**, sem corpo.
+
+Outros casos:
+
+- sem o `If-Match`: `428`;
+- `If-Match` desatualizado (o local foi editado depois da leitura): `412`, e o local continua lá;
+- id que não existe (ou já excluído): `404`.
 
 ### Exemplo: categoria incompatível com o ambiente (422)
 
@@ -662,7 +688,7 @@ Monólito modular (um módulo NestJS por contexto) com arquitetura hexagonal den
 flowchart LR
   subgraph locations["Módulo locations"]
     direction TB
-    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation<br/>port LocationRepository"]
+    LP["presentation<br/>controller, DTOs Zod"] --> LA["application<br/>CreateLocation, ListLocations, GetLocation, UpdateLocation, DeleteLocation<br/>port LocationRepository"]
     LA --> LD["domain<br/>Location, Coordinates, LocationName"]
     LI["infrastructure<br/>MongoLocationRepository, mappers"] -. implementa .-> LA
     LI --> LD
