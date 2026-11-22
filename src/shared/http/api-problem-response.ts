@@ -62,12 +62,13 @@ export function ApiProblemResponse(
   status: number,
   description: string,
   example: Record<string, unknown> = {},
+  headers: HeadersObject = {},
 ): MethodDecorator & ClassDecorator {
   return applyDecorators(
     ApiResponse({
       status,
       description,
-      headers: REQUEST_ID_RESPONSE_HEADER,
+      headers: { ...REQUEST_ID_RESPONSE_HEADER, ...headers },
       content: {
         [PROBLEM_MEDIA_TYPE]: {
           schema: problemSchema,
