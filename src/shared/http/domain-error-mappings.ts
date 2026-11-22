@@ -25,4 +25,9 @@ export const domainErrorMappings: DomainErrorMappings = {
   'location-not-found': { status: 404, title: 'Not Found', generic: true },
   // Controle otimista (RN-04): é a resposta HTTP padrão para If-Match desatualizado.
   'stale-location-version': { status: 412, title: 'Precondition Failed', generic: true },
+  // Falhas do Open-Meteo (RN-07). São do provedor, não do pedido, por isso 5xx e type genérico.
+  'weather-provider-unavailable': { status: 502, title: 'Bad Gateway', generic: true },
+  // O 429 do provedor nunca é repassado: para o cliente, a API é que está indisponível por um tempo.
+  'weather-provider-rate-limited': { status: 503, title: 'Service Unavailable', generic: true },
+  'weather-provider-timeout': { status: 504, title: 'Gateway Timeout', generic: true },
 };

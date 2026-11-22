@@ -71,7 +71,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
   private toProblem(exception: unknown, request: Request, response: Response): Problem {
     if (exception instanceof DomainError) {
-      return this.fromDomainError(exception);
+      return this.fromDomainError(exception, response);
     }
 
     if (exception instanceof RequestValidationException) {
@@ -85,12 +85,18 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     return generic(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR_DETAIL);
   }
 
-  private fromDomainError(error: DomainError): Problem {
+  private fromDomainError(error: DomainError, response: Response): Problem {
     const mapping = this.mappings[error.code];
 
     if (mapping === undefined) {
       this.logger.error(`No HTTP mapping for domain error code "${error.code}"`);
       return generic(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR_DETAIL);
+    }
+
+    // Convenção: um erro de domínio com retryAfterSeconds diz quando o cliente pode tentar de novo.
+    const { retryAfterSeconds } = error.details;
+    if (typeof retryAfterSeconds === 'number') {
+      response.setHeader('Retry-After', String(retryAfterSeconds));
     }
 
     return {
