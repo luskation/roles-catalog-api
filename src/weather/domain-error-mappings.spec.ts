@@ -1,5 +1,6 @@
 import { domainErrorMappings } from '../shared/http/domain-error-mappings';
 import {
+  WeatherProviderCircuitOpenError,
   WeatherProviderRateLimitedError,
   WeatherProviderTimeoutError,
   WeatherProviderUnavailableError,
@@ -11,6 +12,7 @@ describe('weather domain errors mapping', () => {
     [new WeatherProviderUnavailableError(), 502],
     [new WeatherProviderRateLimitedError(60), 503],
     [new WeatherProviderTimeoutError(), 504],
+    [new WeatherProviderCircuitOpenError(30), 503],
   ])('maps %p to %d', (error, status) => {
     expect(domainErrorMappings[error.code]).toMatchObject({ status });
   });
