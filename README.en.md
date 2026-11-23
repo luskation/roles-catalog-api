@@ -751,22 +751,24 @@ Counts live in memory, in each API instance: with several instances, each one co
 
 ## Tests and quality
 
-| Script                     | What it does                                                      |
-| -------------------------- | ----------------------------------------------------------------- |
-| `npm run lint`             | ESLint with the `typescript-eslint` `strict-type-checked` rules.  |
-| `npm run format`           | Prettier: fixes file formatting.                                  |
-| `npm run format:check`     | Prettier: check only; fails if any file is not formatted.         |
-| `npm run typecheck`        | TypeScript type check (`tsc --noEmit`).                           |
-| `npm test`                 | Unit and integration tests (with `mongodb-memory-server`).        |
-| `npm run test:e2e`         | End-to-end API tests (Supertest + `mongodb-memory-server`).       |
-| `npm run test:cov`         | Unit and integration tests with a coverage report in `coverage/`. |
-| `npm run build`            | Compiles to `dist/`.                                              |
-| `npm run openapi:generate` | Generates `openapi.json` from the code. Does not need MongoDB.    |
-| `npm run openapi:check`    | Fails if the versioned `openapi.json` is out of date.             |
+| Script                     | What it does                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run lint`             | ESLint with the `typescript-eslint` `strict-type-checked` rules.                              |
+| `npm run format`           | Prettier: fixes file formatting.                                                              |
+| `npm run format:check`     | Prettier: check only; fails if any file is not formatted.                                     |
+| `npm run typecheck`        | TypeScript type check (`tsc --noEmit`).                                                       |
+| `npm test`                 | Unit and integration tests (with `mongodb-memory-server`).                                    |
+| `npm run test:e2e`         | End-to-end API tests (Supertest + `mongodb-memory-server`).                                   |
+| `npm run test:cov`         | All tests (unit, integration and e2e) with a coverage report in `coverage/`; fails below 80%. |
+| `npm run build`            | Compiles to `dist/`.                                                                          |
+| `npm run openapi:generate` | Generates `openapi.json` from the code. Does not need MongoDB.                                |
+| `npm run openapi:check`    | Fails if the versioned `openapi.json` is out of date.                                         |
+
+One of the e2e tests (`test/narrative.e2e-spec.ts`) walks through the full life of a location, in the order of the challenge scenario: Ana creates a park, Bruno tries to create the same park and is rejected as a duplicate, Carla lists and reads it, Ana edits it, has a second edit on the same day rejected, checks the forecast and finally deletes the location.
 
 Tests do not use your MongoDB: `mongodb-memory-server` starts a temporary one. On the first run it downloads the MongoDB binary (about 120 MB), so that run takes longer.
 
-CI (GitHub Actions) runs lint, formatting, typecheck, tests with coverage, build and `openapi:check` on every pull request, plus security checks (Semgrep, Gitleaks and `npm audit`). After merging into `main`, the same checks run on Linux, Windows and macOS.
+CI (GitHub Actions) runs lint, formatting, typecheck, all tests with a minimum coverage of 80%, build and `openapi:check` on every pull request, plus security checks (Semgrep, Gitleaks and `npm audit`). After merging into `main`, the same checks run on Linux, Windows and macOS.
 
 ## Architecture
 
