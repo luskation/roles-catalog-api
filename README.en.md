@@ -15,6 +15,7 @@ REST API for a catalog of nature-oriented places, from hiking trails to the neig
 - [MongoDB](#mongodb)
 - [Configuration](#configuration)
 - [Running](#running)
+- [Docker (optional)](#docker-optional)
 - [API documentation](#api-documentation)
 - [Tests and quality](#tests-and-quality)
 - [Architecture](#architecture)
@@ -305,6 +306,42 @@ npm run seed
 It builds the project and adds 21 real Brazilian locations to the database in `.env`, covering all 10 categories and both environments: Parque Ibirapuera, Cataratas do Iguaçu, Pico da Bandeira, Baía do Sancho and others. Coordinates are approximate.
 
 It can run any number of times: the seed goes through the same use cases as the API, and the duplicate rule (RN-03) rejects what is already there. On a second run every location shows as `Skipped ... already in the catalog`. If you rename or move a sample location, the seed may add it again, since it no longer looks like the original.
+
+## Docker (optional)
+
+An alternative path, for those who have Docker and want to run everything without installing Node.js or MongoDB. The main path is still the one in the sections above.
+
+Requires Docker with Compose v2 (`docker compose version`). From the project root:
+
+```bash
+docker compose up --build
+```
+
+Two containers start:
+
+| Service | What                                                                                              |
+| ------- | ------------------------------------------------------------------------------------------------- |
+| `api`   | The API at **http://localhost:3000**, with Swagger UI at http://localhost:3000/docs               |
+| `mongo` | MongoDB 9.0, with no published port (only the API reaches it) and data in the `mongo-data` volume |
+
+The API starts only after MongoDB answers, and its container turns `healthy` once the list endpoint answers. The configuration is in `compose.yaml`; your `.env` is **not** used, because its `MONGODB_URI` points to `localhost`, which inside the container is not MongoDB.
+
+To load the [sample data](#sample-data), with the containers running:
+
+```bash
+docker compose exec api node dist/seed.js
+```
+
+To stop:
+
+```bash
+docker compose down      # keeps the data
+docker compose down -v   # also deletes the MongoDB volume
+```
+
+If port 3000 is taken, change the left side of `'3000:3000'` in `compose.yaml` (e.g. `'3001:3000'`).
+
+The API image is multi-stage: it compiles in one stage, installs only production dependencies in another and runs in a third, with no compiler, no npm and as the `node` user (not root). The container runs with a read-only file system and no Linux capabilities.
 
 ## API documentation
 
