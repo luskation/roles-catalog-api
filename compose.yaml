@@ -1,0 +1,48 @@
+# Atalho para quem tem Docker: `docker compose up --build` sobe a API e um MongoDB juntos.
+# É opcional. O jeito principal de rodar continua sendo com Node.js e MongoDB instalados, como no README.
+name: roles
+
+services:
+  mongo:
+    # MongoDB 9.0.8, a mesma versão que o README manda instalar.
+    image: mongo:9.0@sha256:b0c835c26e5997413e985000f1013c275377cd9607761c1784d486f6dd620b7f
+    # A porta não é publicada de propósito. Só a API usa esse banco, e assim ele não briga com um
+    # MongoDB que já esteja rodando na 27017 da máquina.
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: roles-api:local
+    # As variáveis ficam aqui em vez de virem do .env. O .env de quem roda sem Docker aponta o banco
+    # para localhost, e dentro do container localhost é o próprio container, não o MongoDB.
+    environment:
+      PORT: 3000
+      LOG_LEVEL: info
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB: roles
+      OPEN_METEO_BASE_URL: https://api.open-meteo.com/v1
+      WEATHER_CACHE_TTL_SECONDS: 3600
+      DUPLICATE_RADIUS_METERS: 100
+      CORS_ORIGINS: ''
+    ports:
+      - '3000:3000'
+    depends_on:
+      mongo:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
