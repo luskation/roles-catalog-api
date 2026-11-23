@@ -19,10 +19,10 @@
     "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
     "typecheck": "tsc --noEmit",
-    "test": "jest --passWithNoTests",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage --passWithNoTests",
-    "test:e2e": "jest --config test/jest-e2e.json --passWithNoTests",
+    "test": "jest --selectProjects unit --passWithNoTests",
+    "test:watch": "jest --selectProjects unit --watch",
+    "test:cov": "jest --coverage",
+    "test:e2e": "jest --selectProjects e2e --passWithNoTests",
     "openapi:generate": "npm run build && node dist/openapi.js",
     "openapi:check": "npm run build && node scripts/check-openapi.mjs"
   },
@@ -71,39 +71,68 @@
     "typescript-eslint": "8.73.0"
   },
   "jest": {
-    "rootDir": "src",
-    "testEnvironment": "node",
-    "testRegex": ".*\\.(int-)?spec\\.ts$",
-    "transform": {
-      "^.+\\.ts$": "ts-jest",
-      "^.+\\.m?js$": [
-        "ts-jest",
-        {
-          "tsconfig": {
-            "allowJs": true,
-            "module": "commonjs",
-            "moduleResolution": "node10",
-            "isolatedModules": true
-          }
-        }
-      ]
-    },
-    "moduleFileExtensions": [
-      "ts",
-      "js",
-      "mjs",
-      "json"
+    "projects": [
+      {
+        "displayName": "unit",
+        "rootDir": "src",
+        "testEnvironment": "node",
+        "testRegex": ".*\\.(int-)?spec\\.ts$",
+        "transform": {
+          "^.+\\.ts$": "ts-jest",
+          "^.+\\.m?js$": [
+            "ts-jest",
+            {
+              "tsconfig": {
+                "allowJs": true,
+                "module": "commonjs",
+                "moduleResolution": "node10",
+                "isolatedModules": true
+              }
+            }
+          ]
+        },
+        "moduleFileExtensions": [
+          "ts",
+          "js",
+          "mjs",
+          "json"
+        ],
+        "transformIgnorePatterns": [
+          "/node_modules/(?!(msw|@mswjs|rettime|until-async|outvariant|strict-event-emitter|headers-polyfill|@open-draft)/)"
+        ]
+      },
+      {
+        "displayName": "e2e",
+        "rootDir": ".",
+        "testEnvironment": "node",
+        "testRegex": "test/.*\\.e2e-spec\\.ts$",
+        "transform": {
+          "^.+\\.ts$": "ts-jest"
+        },
+        "moduleFileExtensions": [
+          "ts",
+          "js",
+          "json"
+        ]
+      }
     ],
     "collectCoverageFrom": [
-      "**/*.ts",
-      "!main.ts",
-      "!openapi.ts",
-      "!**/*.module.ts"
+      "src/**/*.ts",
+      "!src/**/*.spec.ts",
+      "!src/**/*.int-spec.ts",
+      "!src/main.ts",
+      "!src/openapi.ts",
+      "!src/**/*.module.ts"
     ],
-    "coverageDirectory": "../coverage",
-    "transformIgnorePatterns": [
-      "/node_modules/(?!(msw|@mswjs|rettime|until-async|outvariant|strict-event-emitter|headers-polyfill|@open-draft)/)"
-    ]
+    "coverageDirectory": "coverage",
+    "coverageThreshold": {
+      "global": {
+        "statements": 80,
+        "branches": 80,
+        "functions": 80,
+        "lines": 80
+      }
+    }
   },
   "lint-staged": {
     "*.{ts,mjs}": [
