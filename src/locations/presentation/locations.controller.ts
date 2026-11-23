@@ -61,6 +61,19 @@ const IF_MATCH_REQUIRED =
   'The If-Match header is required. Send the ETag from the last read of this location.';
 
 @ApiTags('locations')
+// The 405 comes from the exception filter, for any path here called with a method it does not
+// have, so it is documented once for every operation.
+@ApiProblemResponse(
+  HttpStatus.METHOD_NOT_ALLOWED,
+  'The path exists, but not with this method. `Allow` lists the methods it accepts.',
+  { detail: 'Method PUT is not allowed on this resource.' },
+  {
+    Allow: {
+      description: 'Methods this path accepts.',
+      schema: { type: 'string', example: 'GET, HEAD, POST' },
+    },
+  },
+)
 @Controller('locations')
 export class LocationsController {
   constructor(

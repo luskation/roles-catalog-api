@@ -102,6 +102,69 @@
               }
             }
           },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
           "409": {
             "description": "A similar location of the same category already exists 40 m away.",
             "headers": {
@@ -612,6 +675,69 @@
               }
             }
           },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
           "429": {
             "description": "This operation allows 100 requests per minute per client. Try again later.",
             "headers": {
@@ -890,6 +1016,69 @@
                   "title": "Not Found",
                   "status": 404,
                   "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
                   "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
                 }
               }
@@ -1184,6 +1373,69 @@
                   "title": "Not Found",
                   "status": 404,
                   "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
                   "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
                 }
               }
@@ -1843,6 +2095,69 @@
               }
             }
           },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
           "412": {
             "description": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f has changed since it was read. Get it again and retry with the new ETag.",
             "headers": {
@@ -2235,6 +2550,69 @@
                   "title": "Not Found",
                   "status": 404,
                   "detail": "Location 3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f was not found.",
+                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "The path exists, but not with this method. `Allow` lists the methods it accepts.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request id, also in error `instance`.",
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "Allow": {
+                "description": "Methods this path accepts.",
+                "schema": { "type": "string", "example": "GET, HEAD, POST" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["type", "title", "status", "detail", "instance"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "Link to the error catalog, or about:blank."
+                    },
+                    "title": { "type": "string" },
+                    "status": { "type": "integer" },
+                    "detail": { "type": "string" },
+                    "instance": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Same value as X-Request-Id."
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Present on validation errors (400).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pointer": {
+                            "type": "string",
+                            "description": "JSON Pointer to the body field."
+                          },
+                          "parameter": {
+                            "type": "string",
+                            "description": "Name of the query or path parameter."
+                          },
+                          "detail": { "type": "string" },
+                          "min": { "type": "number" },
+                          "max": { "type": "number" }
+                        }
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Method Not Allowed",
+                  "status": 405,
+                  "detail": "Method PUT is not allowed on this resource.",
                   "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
                 }
               }
