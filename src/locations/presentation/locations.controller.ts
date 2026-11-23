@@ -89,6 +89,10 @@ export class LocationsController {
     type: LocationResponseDto,
     headers: {
       Location: { description: 'URL of the new location.', schema: { type: 'string' } },
+      ETag: {
+        description: 'Version of the new location, usable right away in `If-Match`.',
+        schema: { type: 'string', example: '"1"' },
+      },
       ...REQUEST_ID_RESPONSE_HEADER,
     },
   })
@@ -129,6 +133,7 @@ export class LocationsController {
     const location = await this.createLocation.execute(body);
 
     response.location(`/v1/locations/${location.id}`);
+    response.setHeader('ETag', locationETag(location));
     return toLocationResponse(location);
   }
 

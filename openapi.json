@@ -20,6 +20,10 @@
                 "description": "URL of the new location.",
                 "schema": { "type": "string" }
               },
+              "ETag": {
+                "description": "Version of the new location, usable right away in `If-Match`.",
+                "schema": { "type": "string", "example": "\"1\"" }
+              },
               "X-Request-Id": {
                 "description": "Request id, also in error `instance`.",
                 "schema": { "type": "string", "format": "uuid" }
