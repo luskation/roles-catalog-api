@@ -24,7 +24,8 @@
     "test:cov": "jest --coverage",
     "test:e2e": "jest --selectProjects e2e --passWithNoTests",
     "openapi:generate": "npm run build && node dist/openapi.js",
-    "openapi:check": "npm run build && node scripts/check-openapi.mjs"
+    "openapi:check": "npm run build && node scripts/check-openapi.mjs",
+    "seed": "npm run build && node dist/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.11",
@@ -122,6 +123,7 @@
       "!src/**/*.int-spec.ts",
       "!src/main.ts",
       "!src/openapi.ts",
+      "!src/seed.ts",
       "!src/**/*.module.ts"
     ],
     "coverageDirectory": "coverage",
