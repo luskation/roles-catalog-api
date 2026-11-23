@@ -294,6 +294,18 @@ npm run build
 npm run start:prod
 ```
 
+### Sample data
+
+To start with a populated catalog:
+
+```bash
+npm run seed
+```
+
+It builds the project and adds 21 real Brazilian locations to the database in `.env`, covering all 10 categories and both environments: Parque Ibirapuera, Cataratas do Iguaçu, Pico da Bandeira, Baía do Sancho and others. Coordinates are approximate.
+
+It can run any number of times: the seed goes through the same use cases as the API, and the duplicate rule (RN-03) rejects what is already there. On a second run every location shows as `Skipped ... already in the catalog`. If you rename or move a sample location, the seed may add it again, since it no longer looks like the original.
+
 ## API documentation
 
 With the API running:
@@ -761,6 +773,7 @@ Counts live in memory, in each API instance: with several instances, each one co
 | `npm run test:e2e`         | End-to-end API tests (Supertest + `mongodb-memory-server`).                                   |
 | `npm run test:cov`         | All tests (unit, integration and e2e) with a coverage report in `coverage/`; fails below 80%. |
 | `npm run build`            | Compiles to `dist/`.                                                                          |
+| `npm run seed`             | Adds the sample locations to the database in `.env`. Safe to run again.                       |
 | `npm run openapi:generate` | Generates `openapi.json` from the code. Does not need MongoDB.                                |
 | `npm run openapi:check`    | Fails if the versioned `openapi.json` is out of date.                                         |
 

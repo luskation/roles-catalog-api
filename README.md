@@ -294,6 +294,18 @@ npm run build
 npm run start:prod
 ```
 
+### Dados de exemplo
+
+Para começar com o catálogo populado:
+
+```bash
+npm run seed
+```
+
+O comando compila o projeto e cadastra 21 locais reais do Brasil no banco do `.env`, cobrindo as 10 categorias e os dois ambientes: Parque Ibirapuera, Cataratas do Iguaçu, Pico da Bandeira, Baía do Sancho e outros. As coordenadas são aproximadas.
+
+Pode rodar quantas vezes quiser: o seed cadastra pelos mesmos use cases da API, e a regra de duplicidade (RN-03) recusa o que já existe. Na segunda vez, todos aparecem como `Skipped ... already in the catalog`. Se você editar o nome ou mover um local de exemplo, o seed pode cadastrá-lo de novo, porque ele deixa de ser parecido com o original.
+
 ## Documentação da API
 
 Com a API rodando:
@@ -761,6 +773,7 @@ A contagem fica em memória, em cada instância da API: com várias instâncias,
 | `npm run test:e2e`         | Testes end-to-end da API (Supertest + `mongodb-memory-server`).                                               |
 | `npm run test:cov`         | Todos os testes (unitários, integração e e2e) com relatório de cobertura em `coverage/`; falha abaixo de 80%. |
 | `npm run build`            | Compila para `dist/`.                                                                                         |
+| `npm run seed`             | Cadastra os locais de exemplo no banco do `.env`. Pode rodar mais de uma vez.                                 |
 | `npm run openapi:generate` | Gera o `openapi.json` a partir do código. Não precisa de MongoDB.                                             |
 | `npm run openapi:check`    | Falha se o `openapi.json` versionado estiver desatualizado.                                                   |
 
