@@ -5,7 +5,6 @@ import {
   Get,
   Headers,
   HttpCode,
-  HttpException,
   HttpStatus,
   Param,
   Patch,
@@ -42,7 +41,7 @@ import {
   ForecastResponseDto,
   toForecastResponse,
 } from './forecast.response';
-import { parseIfMatch } from './if-match';
+import { IF_MATCH_REQUIRED, IF_MATCH_WILDCARD_REJECTED, requireIfMatch } from './if-match';
 import { ListLocationsQueryDto } from './list-locations.dto';
 import { LocationIdParamsDto } from './location-id.params';
 import {
@@ -57,8 +56,11 @@ import {
 import { UpdateLocationDto } from './update-location.dto';
 
 const EXAMPLE_ID = '3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f';
-const IF_MATCH_REQUIRED =
-  'The If-Match header is required. Send the ETag from the last read of this location.';
+
+const IF_MATCH_EXAMPLES = {
+  missing: { summary: 'If-Match is missing', detail: IF_MATCH_REQUIRED, fields: {} },
+  wildcard: { summary: 'If-Match is *', detail: IF_MATCH_WILDCARD_REJECTED, fields: {} },
+};
 
 @ApiTags('locations')
 // The 405 comes from the exception filter, for any path here called with a method it does not
@@ -280,7 +282,7 @@ export class LocationsController {
   @ApiHeader({
     name: 'If-Match',
     required: true,
-    description: 'The `ETag` from the last read of this location, e.g. `"1"`.',
+    description: 'The `ETag` from the last read of this location, e.g. `"1"`. `*` is not accepted.',
     schema: { type: 'string', example: '"1"' },
   })
   @ApiBody({ type: UpdateLocationDto })
@@ -338,7 +340,11 @@ export class LocationsController {
       allowedEnvironments: ['nature'],
     },
   )
-  @ApiProblemResponse(HttpStatus.PRECONDITION_REQUIRED, IF_MATCH_REQUIRED)
+  @ApiProblemExamplesResponse(
+    HttpStatus.PRECONDITION_REQUIRED,
+    'If-Match is missing, or is `*`, which would skip the check for a newer version.',
+    IF_MATCH_EXAMPLES,
+  )
   @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
   async update(
     @Param() { id }: LocationIdParamsDto,
@@ -346,14 +352,9 @@ export class LocationsController {
     @Body() changes: UpdateLocationDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<LocationResponse> {
-    // Sem If-Match o servidor não tem como saber em cima de qual versão o cliente editou.
-    if (ifMatch === undefined) {
-      throw new HttpException(IF_MATCH_REQUIRED, HttpStatus.PRECONDITION_REQUIRED);
-    }
-
     const location = await this.updateLocation.execute({
       id,
-      expectedVersions: parseIfMatch(ifMatch),
+      expectedVersions: requireIfMatch(ifMatch),
       changes,
     });
 
@@ -375,7 +376,7 @@ export class LocationsController {
   @ApiHeader({
     name: 'If-Match',
     required: true,
-    description: 'The `ETag` from the last read of this location, e.g. `"1"`.',
+    description: 'The `ETag` from the last read of this location, e.g. `"1"`. `*` is not accepted.',
     schema: { type: 'string', example: '"1"' },
   })
   @ApiNoContentResponse({
@@ -390,17 +391,16 @@ export class LocationsController {
     HttpStatus.PRECONDITION_FAILED,
     `Location ${EXAMPLE_ID} has changed since it was read. Get it again and retry with the new ETag.`,
   )
-  @ApiProblemResponse(HttpStatus.PRECONDITION_REQUIRED, IF_MATCH_REQUIRED)
+  @ApiProblemExamplesResponse(
+    HttpStatus.PRECONDITION_REQUIRED,
+    'If-Match is missing, or is `*`, which would skip the check for a newer version.',
+    IF_MATCH_EXAMPLES,
+  )
   @ApiProblemResponse(HttpStatus.INTERNAL_SERVER_ERROR, 'An unexpected error occurred.')
   async delete(
     @Param() { id }: LocationIdParamsDto,
     @Headers('if-match') ifMatch: string | undefined,
   ): Promise<void> {
-    // Como na edição: sem If-Match não dá para saber se o cliente viu a versão atual.
-    if (ifMatch === undefined) {
-      throw new HttpException(IF_MATCH_REQUIRED, HttpStatus.PRECONDITION_REQUIRED);
-    }
-
-    await this.deleteLocation.execute({ id, expectedVersions: parseIfMatch(ifMatch) });
+    await this.deleteLocation.execute({ id, expectedVersions: requireIfMatch(ifMatch) });
   }
 }

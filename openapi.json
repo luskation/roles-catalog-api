@@ -1229,7 +1229,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The `ETag` from the last read of this location, e.g. `\"1\"`.",
+            "description": "The `ETag` from the last read of this location, e.g. `\"1\"`. `*` is not accepted.",
             "required": true,
             "schema": { "type": "string", "example": "\"1\"" }
           }
@@ -1758,7 +1758,7 @@
             }
           },
           "428": {
-            "description": "The If-Match header is required. Send the ETag from the last read of this location.",
+            "description": "If-Match is missing, or is `*`, which would skip the check for a newer version.",
             "headers": {
               "X-Request-Id": {
                 "description": "Request id, also in error `instance`.",
@@ -1806,12 +1806,27 @@
                   },
                   "additionalProperties": true
                 },
-                "example": {
-                  "type": "about:blank",
-                  "title": "Precondition Required",
-                  "status": 428,
-                  "detail": "The If-Match header is required. Send the ETag from the last read of this location.",
-                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                "examples": {
+                  "missing": {
+                    "summary": "If-Match is missing",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Precondition Required",
+                      "status": 428,
+                      "detail": "The If-Match header is required. Send the ETag from the last read of this location.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                    }
+                  },
+                  "wildcard": {
+                    "summary": "If-Match is *",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Precondition Required",
+                      "status": 428,
+                      "detail": "If-Match: * is not accepted. Send the ETag from the last read of this location.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                    }
+                  }
                 }
               }
             }
@@ -1961,7 +1976,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The `ETag` from the last read of this location, e.g. `\"1\"`.",
+            "description": "The `ETag` from the last read of this location, e.g. `\"1\"`. `*` is not accepted.",
             "required": true,
             "schema": { "type": "string", "example": "\"1\"" }
           }
@@ -2218,7 +2233,7 @@
             }
           },
           "428": {
-            "description": "The If-Match header is required. Send the ETag from the last read of this location.",
+            "description": "If-Match is missing, or is `*`, which would skip the check for a newer version.",
             "headers": {
               "X-Request-Id": {
                 "description": "Request id, also in error `instance`.",
@@ -2266,12 +2281,27 @@
                   },
                   "additionalProperties": true
                 },
-                "example": {
-                  "type": "about:blank",
-                  "title": "Precondition Required",
-                  "status": 428,
-                  "detail": "The If-Match header is required. Send the ETag from the last read of this location.",
-                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                "examples": {
+                  "missing": {
+                    "summary": "If-Match is missing",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Precondition Required",
+                      "status": 428,
+                      "detail": "The If-Match header is required. Send the ETag from the last read of this location.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                    }
+                  },
+                  "wildcard": {
+                    "summary": "If-Match is *",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Precondition Required",
+                      "status": 428,
+                      "detail": "If-Match: * is not accepted. Send the ETag from the last read of this location.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f"
+                    }
+                  }
                 }
               }
             }
