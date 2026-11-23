@@ -158,10 +158,20 @@ describe('PATCH /v1/locations/:id (e2e)', () => {
       });
     });
 
+    it('answers 428 to the wildcard, which would skip the lost-update check', async () => {
+      const res = await patch({ name: 'Parque do Ibirapuera' }, '*').expect(428);
+
+      expect(res.body).toMatchObject({
+        type: 'about:blank',
+        status: 428,
+        detail: 'If-Match: * is not accepted. Send the ETag from the last read of this location.',
+      });
+      expect(await stored()).toMatchObject({ version: 1, name: 'Parque Ibirapuera' });
+    });
+
     it.each([
       ['an old version', '"2"'],
       ['a weak ETag', 'W/"1"'],
-      ['the wildcard', '*'],
       ['garbage', 'abc'],
     ])('answers 412 to %s and changes nothing', async (_, ifMatch) => {
       const res = await patch({ name: 'Parque do Ibirapuera' }, ifMatch).expect(412);

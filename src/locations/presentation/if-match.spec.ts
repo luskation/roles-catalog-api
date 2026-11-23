@@ -1,4 +1,10 @@
-import { parseIfMatch } from './if-match';
+import { HttpException, HttpStatus } from '@nestjs/common';
+import {
+  IF_MATCH_REQUIRED,
+  IF_MATCH_WILDCARD_REJECTED,
+  parseIfMatch,
+  requireIfMatch,
+} from './if-match';
 
 describe('parseIfMatch', () => {
   it.each([
@@ -19,5 +25,38 @@ describe('parseIfMatch', () => {
     ['an empty header', ''],
   ])('reads no version from %s', (_, header) => {
     expect(parseIfMatch(header)).toEqual([]);
+  });
+});
+
+describe('requireIfMatch', () => {
+  function rejection(header: string | undefined): HttpException {
+    try {
+      requireIfMatch(header);
+    } catch (error) {
+      if (error instanceof HttpException) return error;
+    }
+    throw new Error('expected an HttpException');
+  }
+
+  it('reads the versions of a header with ETags', () => {
+    expect(requireIfMatch('"3"')).toEqual([3]);
+  });
+
+  it('leaves an ETag that matches no version to the use case, which answers 412', () => {
+    expect(requireIfMatch('"abc"')).toEqual([]);
+  });
+
+  it('answers 428 when the header is missing', () => {
+    const error = rejection(undefined);
+
+    expect(error.getStatus()).toBe(HttpStatus.PRECONDITION_REQUIRED);
+    expect(error.message).toBe(IF_MATCH_REQUIRED);
+  });
+
+  it.each(['*', ' * '])('answers 428 to the wildcard %j', (header) => {
+    const error = rejection(header);
+
+    expect(error.getStatus()).toBe(HttpStatus.PRECONDITION_REQUIRED);
+    expect(error.message).toBe(IF_MATCH_WILDCARD_REJECTED);
   });
 });
