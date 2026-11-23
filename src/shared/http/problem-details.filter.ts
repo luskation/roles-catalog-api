@@ -21,6 +21,7 @@ import {
   problemTypeFor,
   statusTitle,
 } from './problem-details';
+import { RateLimitExceededException } from './rate-limit';
 import { requestIdOf } from './request-id';
 import { RequestValidationException } from './validation-errors';
 
@@ -76,6 +77,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     if (exception instanceof RequestValidationException) {
       return { ...generic(HttpStatus.BAD_REQUEST, exception.message), errors: exception.errors };
+    }
+
+    if (exception instanceof RateLimitExceededException) {
+      response.setHeader('Retry-After', String(exception.retryAfterSeconds));
+      return {
+        ...generic(HttpStatus.TOO_MANY_REQUESTS, exception.message),
+        retryAfterSeconds: exception.retryAfterSeconds,
+      };
     }
 
     if (exception instanceof HttpException) {

@@ -29,6 +29,7 @@ import {
   REQUEST_ID_RESPONSE_HEADER,
 } from '../../shared/http/api-problem-response';
 import { problemTypeFor } from '../../shared/http/problem-details';
+import { RATE_LIMITS, RateLimit } from '../../shared/http/rate-limit';
 import { CreateLocation } from '../application/create-location.use-case';
 import { DeleteLocation } from '../application/delete-location.use-case';
 import { GetLocation } from '../application/get-location.use-case';
@@ -72,6 +73,7 @@ export class LocationsController {
   ) {}
 
   @Post()
+  @RateLimit(RATE_LIMITS.write)
   @ApiOperation({
     operationId: 'createLocation',
     summary: 'Create a location',
@@ -131,6 +133,7 @@ export class LocationsController {
   }
 
   @Get()
+  @RateLimit(RATE_LIMITS.read)
   @ApiOperation({
     operationId: 'listLocations',
     summary: 'List locations',
@@ -152,6 +155,7 @@ export class LocationsController {
   }
 
   @Get(':id')
+  @RateLimit(RATE_LIMITS.read)
   @ApiOperation({
     operationId: 'getLocation',
     summary: 'Get a location',
@@ -186,6 +190,7 @@ export class LocationsController {
   }
 
   @Get(':id/forecast')
+  @RateLimit(RATE_LIMITS.forecast)
   @ApiOperation({
     operationId: 'getLocationForecast',
     summary: 'Get the weather forecast for a location',
@@ -229,6 +234,7 @@ export class LocationsController {
   }
 
   @Patch(':id')
+  @RateLimit(RATE_LIMITS.write)
   @ApiOperation({
     operationId: 'updateLocation',
     summary: 'Update a location',
@@ -326,6 +332,7 @@ export class LocationsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @RateLimit(RATE_LIMITS.write)
   @ApiOperation({
     operationId: 'deleteLocation',
     summary: 'Delete a location',
