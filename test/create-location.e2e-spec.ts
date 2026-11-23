@@ -251,5 +251,6 @@ describe('POST /v1/locations (e2e)', () => {
       '500',
     ]);
     expect(operation.responses['201'].headers).toHaveProperty('Location');
+    expect(operation.responses['201'].headers).toHaveProperty('ETag');
   });
 });

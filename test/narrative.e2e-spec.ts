@@ -85,7 +85,11 @@ describe('Narrative scenario: Ana, Bruno and Carla (e2e)', () => {
 
   it('runs the full cycle of a location, from creation to deletion', async () => {
     // 1. Quinta, 10:00: Ana não acha o parque do bairro e o cadastra. Ele já aparece para todos (RN-01).
-    const created = await http().post('/v1/locations').send(parque).expect(201);
+    const created = await http()
+      .post('/v1/locations')
+      .send(parque)
+      .expect(201)
+      .expect('ETag', '"1"');
     const ana = created.body as LocationBody;
     expect(created.headers.location).toBe(`/v1/locations/${ana.id}`);
 
