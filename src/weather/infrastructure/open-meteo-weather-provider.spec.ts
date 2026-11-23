@@ -1,12 +1,15 @@
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { FakeClock } from '../../../test/support/fake-clock';
 import { InMemoryForecastCache } from '../../../test/support/in-memory-forecast-cache';
 import type { Forecast } from '../domain/forecast';
 import {
+  WeatherProviderCircuitOpenError,
   WeatherProviderRateLimitedError,
   WeatherProviderTimeoutError,
   WeatherProviderUnavailableError,
 } from '../domain/weather-errors';
+import { CircuitBreaker } from './circuit-breaker';
 import { OpenMeteoWeatherProvider } from './open-meteo-weather-provider';
 
 const BASE_URL = 'https://open-meteo.test/v1';
@@ -67,10 +70,14 @@ const expectedForecast: Forecast = {
   },
 };
 
+// Limite baixo para o teste abrir o circuito com poucas chamadas.
+const CIRCUIT = { failureThreshold: 2, openDurationMs: 10_000 };
+
 const server = setupServer();
 
 describe('OpenMeteoWeatherProvider', () => {
   let cache: InMemoryForecastCache;
+  let clock: FakeClock;
   let provider: OpenMeteoWeatherProvider;
   let requests: URL[];
 
@@ -88,12 +95,13 @@ describe('OpenMeteoWeatherProvider', () => {
       requests.push(new URL(request.url));
     });
     cache = new InMemoryForecastCache();
+    clock = new FakeClock('2026-11-23T12:00:00.000Z');
     // Sem espera entre tentativas e com timeout curto, para o teste não demorar.
-    provider = new OpenMeteoWeatherProvider(cache, {
-      baseUrl: BASE_URL,
-      timeoutMs: 50,
-      retryDelaysMs: [0, 0],
-    });
+    provider = new OpenMeteoWeatherProvider(
+      cache,
+      { baseUrl: BASE_URL, timeoutMs: 50, retryDelaysMs: [0, 0] },
+      new CircuitBreaker(clock, CIRCUIT),
+    );
   });
 
   afterEach(() => {
@@ -264,6 +272,73 @@ describe('OpenMeteoWeatherProvider', () => {
       jest.spyOn(cache, 'set').mockRejectedValueOnce(new Error('database down'));
 
       await expect(provider.dailyForecast(IBIRAPUERA)).resolves.toEqual(expectedForecast);
+    });
+  });
+
+  describe('circuit breaker', () => {
+    async function openCircuit(): Promise<void> {
+      respondWith(serverError);
+      for (let i = 0; i < CIRCUIT.failureThreshold; i++) {
+        await expect(provider.dailyForecast(IBIRAPUERA)).rejects.toThrow(
+          WeatherProviderUnavailableError,
+        );
+      }
+      requests.length = 0;
+    }
+
+    it('fails fast with WeatherProviderCircuitOpenError once the upstream keeps failing', async () => {
+      await openCircuit();
+
+      const attempt = provider.dailyForecast(IBIRAPUERA);
+
+      await expect(attempt).rejects.toThrow(WeatherProviderCircuitOpenError);
+      await expect(attempt).rejects.toMatchObject({ details: { retryAfterSeconds: 10 } });
+      expect(requests).toHaveLength(0);
+    });
+
+    it('opens on timeouts too', async () => {
+      respondWith(async () => {
+        await delay(500);
+        return HttpResponse.json(openMeteoBody);
+      });
+      for (let i = 0; i < CIRCUIT.failureThreshold; i++) {
+        await expect(provider.dailyForecast(IBIRAPUERA)).rejects.toThrow(
+          WeatherProviderTimeoutError,
+        );
+      }
+
+      await expect(provider.dailyForecast(IBIRAPUERA)).rejects.toThrow(
+        WeatherProviderCircuitOpenError,
+      );
+    });
+
+    it('keeps answering from the cache while open', async () => {
+      await openCircuit();
+      cache.entries.set('-23.59,-46.66', expectedForecast);
+
+      await expect(provider.dailyForecast(IBIRAPUERA)).resolves.toEqual(expectedForecast);
+    });
+
+    it('does not open on 429, which comes from a provider that is up', async () => {
+      respondWith(() => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '5' } }));
+      for (let i = 0; i < CIRCUIT.failureThreshold + 1; i++) {
+        await expect(provider.dailyForecast(IBIRAPUERA)).rejects.toThrow(
+          WeatherProviderRateLimitedError,
+        );
+      }
+
+      expect(requests).toHaveLength(CIRCUIT.failureThreshold + 1);
+    });
+
+    it('calls the upstream again after the open duration and closes when it answers', async () => {
+      await openCircuit();
+      clock.advance(CIRCUIT.openDurationMs);
+      respondWith(ok);
+
+      await expect(provider.dailyForecast(IBIRAPUERA)).resolves.toEqual(expectedForecast);
+      cache.entries.clear();
+      await expect(provider.dailyForecast(IBIRAPUERA)).resolves.toEqual(expectedForecast);
+      expect(requests).toHaveLength(2);
     });
   });
 });

@@ -28,3 +28,15 @@ export class WeatherProviderTimeoutError extends DomainError {
     super('The weather provider did not answer in time. Try again later.');
   }
 }
+
+// O circuito está aberto: o provedor falhou várias vezes seguidas e a API nem tenta chamá-lo até o
+// tempo de espera acabar. Responde na hora, em vez de deixar o cliente esperando timeout.
+export class WeatherProviderCircuitOpenError extends DomainError {
+  readonly code = 'weather-provider-circuit-open';
+
+  constructor(retryAfterSeconds: number) {
+    super('The weather provider is temporarily unavailable. Try again later.', {
+      retryAfterSeconds,
+    });
+  }
+}

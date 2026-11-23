@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../shared/config/env.schema';
 import { Clock, SystemClock } from '../shared/domain/clock';
 import { WeatherProvider } from './application/weather-provider';
+import { CircuitBreaker, DEFAULT_CIRCUIT_BREAKER_OPTIONS } from './infrastructure/circuit-breaker';
 import { ForecastCache } from './infrastructure/forecast-cache';
 import {
   MongoForecastCache,
@@ -35,6 +36,19 @@ import {
         timeoutMs: DEFAULT_TIMEOUT_MS,
         retryDelaysMs: DEFAULT_RETRY_DELAYS_MS,
       }),
+    },
+    {
+      // Uma instância só, para o estado do circuito valer para todas as requisições.
+      provide: CircuitBreaker,
+      inject: [Clock],
+      useFactory: (clock: Clock): CircuitBreaker => {
+        const logger = new Logger('OpenMeteoCircuit');
+        return new CircuitBreaker(clock, DEFAULT_CIRCUIT_BREAKER_OPTIONS, ({ from, to }) => {
+          const message = `Open-Meteo circuit ${from} -> ${to}`;
+          if (to === 'open') logger.warn(message);
+          else logger.log(message);
+        });
+      },
     },
     { provide: WeatherProvider, useClass: OpenMeteoWeatherProvider },
   ],

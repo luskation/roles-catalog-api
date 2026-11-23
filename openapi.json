@@ -2087,7 +2087,7 @@
     },
     "/v1/locations/{id}/forecast": {
       "get": {
-        "description": "Daily forecast for the next 7 days at the location, from Open-Meteo: max/min temperature, precipitation, sunrise and sunset, in the time zone of the location. Locations within the same ~1 km cell (coordinates rounded to 2 decimals) share a cached forecast for `WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data.",
+        "description": "Daily forecast for the next 7 days at the location, from Open-Meteo: max/min temperature, precipitation, sunrise and sunset, in the time zone of the location. Locations within the same ~1 km cell (coordinates rounded to 2 decimals) share a cached forecast for `WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data. After 5 failed calls in a row to Open-Meteo, the API stops calling it for 30 s and answers 503 right away (cached forecasts are still served).",
         "operationId": "getLocationForecast",
         "parameters": [
           {
@@ -2419,7 +2419,7 @@
             }
           },
           "503": {
-            "description": "The weather provider is receiving too many requests. Try again later.",
+            "description": "The weather provider is rate limiting the API, or kept failing and is not being called for a while.",
             "headers": {
               "X-Request-Id": {
                 "description": "Request id, also in error `instance`.",
@@ -2471,13 +2471,29 @@
                   },
                   "additionalProperties": true
                 },
-                "example": {
-                  "type": "about:blank",
-                  "title": "Service Unavailable",
-                  "status": 503,
-                  "detail": "The weather provider is receiving too many requests. Try again later.",
-                  "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
-                  "retryAfterSeconds": 60
+                "examples": {
+                  "providerRateLimited": {
+                    "summary": "Open-Meteo is rate limiting the API",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The weather provider is receiving too many requests. Try again later.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                      "retryAfterSeconds": 60
+                    }
+                  },
+                  "circuitOpen": {
+                    "summary": "Open-Meteo kept failing; calls are paused",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Service Unavailable",
+                      "status": 503,
+                      "detail": "The weather provider is temporarily unavailable. Try again later.",
+                      "instance": "3f2b8c1e-9d4a-4c6b-8e2f-1a2b3c4d5e6f",
+                      "retryAfterSeconds": 30
+                    }
+                  }
                 }
               }
             }
