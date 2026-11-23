@@ -632,6 +632,7 @@ Como funciona:
   - `5xx` (depois dos retries) ou resposta inválida: `502`;
   - `429`: `503` com `Retry-After` (a API nunca repassa o `429`);
   - timeout: `504`.
+- **Circuit breaker:** depois de 5 chamadas seguidas ao Open-Meteo falhando (`5xx`, erro de rede, resposta inválida ou timeout), a API para de chamá-lo por 30 s e responde `503` na hora, com `Retry-After`, em vez de fazer o cliente esperar os timeouts. Previsões que já estão no cache continuam saindo normalmente. Passados os 30 s, uma chamada de teste vai ao Open-Meteo: se der certo, tudo volta ao normal; se falhar, mais 30 s de pausa. O `429` não conta como falha, porque nesse caso o Open-Meteo está no ar e só pediu para esperar.
 
 ### Exemplo: categoria incompatível com o ambiente (422)
 
