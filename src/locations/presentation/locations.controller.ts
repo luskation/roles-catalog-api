@@ -198,7 +198,9 @@ export class LocationsController {
       'Daily forecast for the next 7 days at the location, from Open-Meteo: max/min temperature, ' +
       'precipitation, sunrise and sunset, in the time zone of the location. Locations within the ' +
       'same ~1 km cell (coordinates rounded to 2 decimals) share a cached forecast for ' +
-      '`WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data.',
+      '`WEATHER_CACHE_TTL_SECONDS` (1 h by default). Keep the `attribution` when showing the data. ' +
+      'After 5 failed calls in a row to Open-Meteo, the API stops calling it for 30 s and answers ' +
+      '503 right away (cached forecasts are still served).',
   })
   @ApiOkResponse({
     description: 'The forecast.',
@@ -214,10 +216,21 @@ export class LocationsController {
     HttpStatus.BAD_GATEWAY,
     'The weather provider is unavailable. Try again later.',
   )
-  @ApiProblemResponse(
+  @ApiProblemExamplesResponse(
     HttpStatus.SERVICE_UNAVAILABLE,
-    'The weather provider is receiving too many requests. Try again later.',
-    { retryAfterSeconds: 60 },
+    'The weather provider is rate limiting the API, or kept failing and is not being called for a while.',
+    {
+      providerRateLimited: {
+        summary: 'Open-Meteo is rate limiting the API',
+        detail: 'The weather provider is receiving too many requests. Try again later.',
+        fields: { retryAfterSeconds: 60 },
+      },
+      circuitOpen: {
+        summary: 'Open-Meteo kept failing; calls are paused',
+        detail: 'The weather provider is temporarily unavailable. Try again later.',
+        fields: { retryAfterSeconds: 30 },
+      },
+    },
     {
       'Retry-After': {
         description: 'Seconds to wait before trying again.',

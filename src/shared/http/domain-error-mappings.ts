@@ -30,4 +30,6 @@ export const domainErrorMappings: DomainErrorMappings = {
   // O 429 do provedor nunca é repassado: para o cliente, a API é que está indisponível por um tempo.
   'weather-provider-rate-limited': { status: 503, title: 'Service Unavailable', generic: true },
   'weather-provider-timeout': { status: 504, title: 'Gateway Timeout', generic: true },
+  // Circuito aberto: a API nem chama o provedor. Para o cliente é o mesmo que ele estar fora por um tempo.
+  'weather-provider-circuit-open': { status: 503, title: 'Service Unavailable', generic: true },
 };

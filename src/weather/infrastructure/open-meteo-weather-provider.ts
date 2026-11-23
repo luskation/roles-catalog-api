@@ -5,10 +5,12 @@ import { WeatherProvider } from '../application/weather-provider';
 import { gridKey, snapToGrid } from '../domain/coordinate-grid';
 import { FORECAST_DAYS, type Forecast, type GeoPoint } from '../domain/forecast';
 import {
+  WeatherProviderCircuitOpenError,
   WeatherProviderRateLimitedError,
   WeatherProviderTimeoutError,
   WeatherProviderUnavailableError,
 } from '../domain/weather-errors';
+import { CircuitBreaker, CircuitOpenError } from './circuit-breaker';
 import { ForecastCache } from './forecast-cache';
 
 export interface OpenMeteoOptions {
@@ -63,6 +65,15 @@ type OpenMeteoResponse = z.infer<typeof responseSchema>;
 // Resultado de uma tentativa que vale repetir (5xx ou erro de rede).
 const RETRY = Symbol('retry');
 
+// Só conta como provedor fora do ar o que um provedor saudável não faria: 5xx, erro de rede, corpo
+// inválido e timeout. O 429 fica de fora porque o provedor está de pé, só pedindo para esperar, e
+// já diz por quanto tempo no Retry-After.
+function isOutage(error: unknown): boolean {
+  return (
+    error instanceof WeatherProviderUnavailableError || error instanceof WeatherProviderTimeoutError
+  );
+}
+
 function isTimeout(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'TimeoutError';
 }
@@ -102,6 +113,7 @@ export class OpenMeteoWeatherProvider extends WeatherProvider {
   constructor(
     private readonly cache: ForecastCache,
     @Inject(OPEN_METEO_OPTIONS) private readonly options: OpenMeteoOptions,
+    private readonly circuit: CircuitBreaker,
   ) {
     super();
   }
@@ -113,10 +125,24 @@ export class OpenMeteoWeatherProvider extends WeatherProvider {
     if (cached !== null) return cached;
 
     // Pede a coordenada já arredondada, para o que fica no cache ser a previsão da própria chave.
-    const forecast = await this.fetchForecast(snapToGrid(point));
+    const forecast = await this.fetchThroughCircuit(snapToGrid(point));
     await this.writeCache(key, forecast);
 
     return forecast;
+  }
+
+  // O circuito fica depois do cache: com ele aberto, quem tem previsão guardada continua recebendo.
+  private async fetchThroughCircuit(point: GeoPoint): Promise<Forecast> {
+    try {
+      return await this.circuit.execute(() => this.fetchForecast(point), isOutage);
+    } catch (error) {
+      if (error instanceof CircuitOpenError) {
+        throw new WeatherProviderCircuitOpenError(
+          Math.max(1, Math.ceil(error.retryAfterMs / 1000)),
+        );
+      }
+      throw error;
+    }
   }
 
   private async fetchForecast(point: GeoPoint): Promise<Forecast> {
