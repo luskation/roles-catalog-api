@@ -1,0 +1,12 @@
+# Bloqueia tudo e libera só o que o build usa. Assim um .env ou a pasta .git nunca vão parar na imagem,
+# mesmo que alguém crie arquivo novo na raiz.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+src/**/*.spec.ts
+src/**/*.int-spec.ts

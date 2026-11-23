@@ -15,6 +15,7 @@ API REST de um catálogo de locais com pegada de natureza, da trilha ao parque d
 - [MongoDB](#mongodb)
 - [Configuração](#configuração)
 - [Como rodar](#como-rodar)
+- [Docker (opcional)](#docker-opcional)
 - [Documentação da API](#documentação-da-api)
 - [Testes e qualidade](#testes-e-qualidade)
 - [Arquitetura](#arquitetura)
@@ -305,6 +306,42 @@ npm run seed
 O comando compila o projeto e cadastra 21 locais reais do Brasil no banco do `.env`, cobrindo as 10 categorias e os dois ambientes: Parque Ibirapuera, Cataratas do Iguaçu, Pico da Bandeira, Baía do Sancho e outros. As coordenadas são aproximadas.
 
 Pode rodar quantas vezes quiser: o seed cadastra pelos mesmos use cases da API, e a regra de duplicidade (RN-03) recusa o que já existe. Na segunda vez, todos aparecem como `Skipped ... already in the catalog`. Se você editar o nome ou mover um local de exemplo, o seed pode cadastrá-lo de novo, porque ele deixa de ser parecido com o original.
+
+## Docker (opcional)
+
+Caminho alternativo, para quem tem Docker e quer subir tudo sem instalar Node.js nem MongoDB. O caminho principal continua sendo o das seções acima.
+
+Requer Docker com Compose v2 (`docker compose version`). Na raiz do projeto:
+
+```bash
+docker compose up --build
+```
+
+Sobem dois containers:
+
+| Serviço | O quê                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------- |
+| `api`   | A API em **http://localhost:3000**, com o Swagger UI em http://localhost:3000/docs       |
+| `mongo` | MongoDB 9.0, sem porta publicada (só a API acessa) e com os dados no volume `mongo-data` |
+
+A API só sobe depois que o MongoDB responde, e o container dela fica `healthy` quando a listagem responde. A configuração está no `compose.yaml`; o seu `.env` **não** é usado, porque o `MONGODB_URI` dele aponta para `localhost`, que dentro do container não é o MongoDB.
+
+Para carregar os [dados de exemplo](#dados-de-exemplo), com os containers rodando:
+
+```bash
+docker compose exec api node dist/seed.js
+```
+
+Para parar:
+
+```bash
+docker compose down      # mantém os dados
+docker compose down -v   # apaga também o volume do MongoDB
+```
+
+Se a porta 3000 já estiver em uso, troque o lado esquerdo de `'3000:3000'` no `compose.yaml` (ex.: `'3001:3000'`).
+
+A imagem da API é multi-stage: compila num estágio, instala só as dependências de produção em outro e roda num terceiro, sem compilador, sem npm e com o usuário `node` (não root). O container roda com sistema de arquivos somente leitura e sem capabilities do Linux.
 
 ## Documentação da API
 
