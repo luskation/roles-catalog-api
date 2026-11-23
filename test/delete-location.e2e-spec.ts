@@ -137,10 +137,20 @@ describe('DELETE /v1/locations/:id (e2e)', () => {
       expect(await count()).toBe(1);
     });
 
+    it('answers 428 to the wildcard and keeps the location', async () => {
+      const res = await remove('*').expect(428);
+
+      expect(res.body).toMatchObject({
+        type: 'about:blank',
+        status: 428,
+        detail: 'If-Match: * is not accepted. Send the ETag from the last read of this location.',
+      });
+      expect(await count()).toBe(1);
+    });
+
     it.each([
       ['an old version', '"2"'],
       ['a weak ETag', 'W/"1"'],
-      ['the wildcard', '*'],
       ['garbage', 'abc'],
     ])('answers 412 to %s and keeps the location', async (_, ifMatch) => {
       const res = await remove(ifMatch).expect(412);
@@ -191,6 +201,7 @@ describe('DELETE /v1/locations/:id (e2e)', () => {
       '204',
       '400',
       '404',
+      '405',
       '412',
       '428',
       '429',

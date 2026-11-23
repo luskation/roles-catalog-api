@@ -243,6 +243,7 @@ describe('POST /v1/locations (e2e)', () => {
     expect(Object.keys(operation.responses).sort()).toEqual([
       '201',
       '400',
+      '405',
       '409',
       '413',
       '415',
@@ -251,5 +252,20 @@ describe('POST /v1/locations (e2e)', () => {
       '500',
     ]);
     expect(operation.responses['201'].headers).toHaveProperty('Location');
+    expect(operation.responses['201'].headers).toHaveProperty('ETag');
+  });
+
+  it('documents 405 with Allow on every operation', async () => {
+    const res = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    const paths = res.body.paths as Record<
+      string,
+      Record<string, { responses: Record<string, { headers?: object }> }>
+    >;
+    const operations = Object.values(paths).flatMap((path) => Object.values(path));
+
+    expect(operations).toHaveLength(6);
+    for (const operation of operations) {
+      expect(operation.responses['405']?.headers).toHaveProperty('Allow');
+    }
   });
 });
