@@ -751,22 +751,24 @@ A contagem fica em memória, em cada instância da API: com várias instâncias,
 
 ## Testes e qualidade
 
-| Script                     | O que faz                                                                   |
-| -------------------------- | --------------------------------------------------------------------------- |
-| `npm run lint`             | ESLint com as regras `strict-type-checked` do `typescript-eslint`.          |
-| `npm run format`           | Prettier: corrige a formatação dos arquivos.                                |
-| `npm run format:check`     | Prettier: só verifica; falha se algum arquivo estiver fora do padrão.       |
-| `npm run typecheck`        | Checagem de tipos do TypeScript (`tsc --noEmit`).                           |
-| `npm test`                 | Testes unitários e de integração (com `mongodb-memory-server`).             |
-| `npm run test:e2e`         | Testes end-to-end da API (Supertest + `mongodb-memory-server`).             |
-| `npm run test:cov`         | Testes unitários e de integração com relatório de cobertura em `coverage/`. |
-| `npm run build`            | Compila para `dist/`.                                                       |
-| `npm run openapi:generate` | Gera o `openapi.json` a partir do código. Não precisa de MongoDB.           |
-| `npm run openapi:check`    | Falha se o `openapi.json` versionado estiver desatualizado.                 |
+| Script                     | O que faz                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`             | ESLint com as regras `strict-type-checked` do `typescript-eslint`.                                            |
+| `npm run format`           | Prettier: corrige a formatação dos arquivos.                                                                  |
+| `npm run format:check`     | Prettier: só verifica; falha se algum arquivo estiver fora do padrão.                                         |
+| `npm run typecheck`        | Checagem de tipos do TypeScript (`tsc --noEmit`).                                                             |
+| `npm test`                 | Testes unitários e de integração (com `mongodb-memory-server`).                                               |
+| `npm run test:e2e`         | Testes end-to-end da API (Supertest + `mongodb-memory-server`).                                               |
+| `npm run test:cov`         | Todos os testes (unitários, integração e e2e) com relatório de cobertura em `coverage/`; falha abaixo de 80%. |
+| `npm run build`            | Compila para `dist/`.                                                                                         |
+| `npm run openapi:generate` | Gera o `openapi.json` a partir do código. Não precisa de MongoDB.                                             |
+| `npm run openapi:check`    | Falha se o `openapi.json` versionado estiver desatualizado.                                                   |
+
+Um dos testes e2e (`test/narrative.e2e-spec.ts`) percorre o ciclo inteiro de um local, na ordem do cenário do desafio: a Ana cadastra um parque, o Bruno tenta cadastrar o mesmo parque e é recusado por duplicidade, a Carla lista e consulta, a Ana edita, tem a segunda edição do dia recusada, consulta a previsão e, por fim, exclui o local.
 
 Os testes não usam o seu MongoDB: o `mongodb-memory-server` sobe um MongoDB temporário. Na primeira execução ele baixa o binário do MongoDB (cerca de 120 MB), então ela demora mais.
 
-O CI (GitHub Actions) roda lint, formatação, typecheck, testes com cobertura, build e `openapi:check` em todo pull request, além de checagens de segurança (Semgrep, Gitleaks e `npm audit`). Depois do merge na `main`, os mesmos checks rodam em Linux, Windows e macOS.
+O CI (GitHub Actions) roda lint, formatação, typecheck, todos os testes com cobertura mínima de 80%, build e `openapi:check` em todo pull request, além de checagens de segurança (Semgrep, Gitleaks e `npm audit`). Depois do merge na `main`, os mesmos checks rodam em Linux, Windows e macOS.
 
 ## Arquitetura
 
