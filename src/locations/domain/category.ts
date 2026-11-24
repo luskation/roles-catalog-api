@@ -40,8 +40,11 @@ export class IncompatibleEnvironmentError extends DomainError {
 
   constructor(category: Category, environment: Environment) {
     const allowed = allowedEnvironments(category);
+    const list = allowed.join(' or ');
+    // O artigo segue a primeira palavra da lista: "a nature", mas "an urban".
+    const article = /^[aeiou]/.test(list) ? 'an' : 'a';
 
-    super(`A ${category} must be in a ${allowed.join(' or ')} environment, not ${environment}.`, {
+    super(`A ${category} must be in ${article} ${list} environment, not ${environment}.`, {
       category,
       environment,
       allowedEnvironments: [...allowed],
