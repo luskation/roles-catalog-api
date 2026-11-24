@@ -168,6 +168,18 @@ describe('Location', () => {
           }),
         );
       });
+
+      it.each([
+        ['trail', 'urban', 'A trail must be in a nature environment, not urban.'],
+        ['park', 'nature', 'A park must be in an urban environment, not nature.'],
+      ] as const)(
+        'uses the right article in the message for %s',
+        (category, environment, message) => {
+          expect(() => Location.create(validProps({ category, environment }), NOW)).toThrow(
+            message,
+          );
+        },
+      );
     });
   });
 
