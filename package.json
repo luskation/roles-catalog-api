@@ -1,6 +1,6 @@
 {
   "name": "roles-api",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "REST API for a catalog of nature-oriented locations",
   "license": "UNLICENSED",
